@@ -10,13 +10,12 @@ import { GoogleButton, OrDivider } from "../google-button";
 type Tab = "docente" | "estudiante";
 
 const TABS = [
-  { key: "docente" as const, label: "Soy docente", Icon: Presentation, subtitle: "Entra a tus grupos, eventos y herramientas." },
-  { key: "estudiante" as const, label: "Soy estudiante", Icon: Backpack, subtitle: "Entra a tus clases, tareas, asistencia y calificaciones." },
+  { key: "docente" as const, label: "Soy docente", Icon: Presentation },
+  { key: "estudiante" as const, label: "Soy estudiante", Icon: Backpack },
 ];
 
 export function LoginTabs({ next, initial, googleError, linkError }: { next?: string; initial: Tab; googleError?: boolean; linkError?: boolean }) {
   const [tab, setTab] = useState<Tab>(initial);
-  const current = TABS.find((t) => t.key === tab)!;
   const student = tab === "estudiante";
 
   function choose(t: Tab) {
@@ -55,8 +54,8 @@ export function LoginTabs({ next, initial, googleError, linkError }: { next?: st
       </div>
 
       <div id="login-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        <h1 className="text-center text-3xl font-extrabold text-violet-950">Iniciar sesión</h1>
-        <p className="mb-7 mt-2 text-center text-slate-600">{current.subtitle}</p>
+        <h1 className="mb-6 text-center text-3xl font-extrabold text-violet-950">Iniciar sesión</h1>
+
         {googleError && (
           <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">
             No se completó el inicio de sesión con Google. Inténtalo de nuevo.

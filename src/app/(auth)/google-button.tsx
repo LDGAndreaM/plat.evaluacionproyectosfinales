@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { firebaseConfigured, getFirebaseApp } from "@/lib/firebase";
 import { createClient } from "@/lib/supabase/client";
 
@@ -18,7 +18,8 @@ function GoogleLogo() {
 
 function friendlyError(code: string, message: string) {
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return null;
-  if (code === "auth/popup-blocked") return "El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.";
+  if (code === "auth/popup-blocked")
+    return "El navegador no dejó abrir la ventana de Google. Presiona otra vez el botón; si sigue sin abrirse, permite las ventanas emergentes de este sitio (ícono en la barra de direcciones).";
   if (code === "auth/unauthorized-domain")
     return "Este dominio no está autorizado en Firebase. Agrégalo en Firebase → Authentication → Configuración → Dominios autorizados.";
   if (code === "auth/operation-not-allowed") return "Falta activar Google en Firebase → Authentication → Método de acceso.";
@@ -26,6 +27,15 @@ function friendlyError(code: string, message: string) {
     return "Falta activar Google en Supabase (Authentication → Sign In / Providers → Google) con el ID de cliente de Firebase.";
   if (/nonce/i.test(message)) return "En Supabase, activa “Skip nonce checks” en el proveedor de Google.";
   return message || "No se pudo iniciar sesión con Google.";
+}
+
+type FirebaseKit = Awaited<ReturnType<typeof loadFirebase>>;
+
+async function loadFirebase() {
+  const app = await getFirebaseApp();
+  if (!app) throw new Error("Firebase no está configurado.");
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signOut } = await import("firebase/auth");
+  return { auth: getAuth(app), GoogleAuthProvider, signInWithPopup, signOut };
 }
 
 /**
@@ -49,6 +59,13 @@ export function GoogleButton({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sdk = useRef<FirebaseKit | null>(null);
+
+  // Firebase se carga antes del clic: así la ventana de Google se abre en el mismo clic
+  // y el navegador no la bloquea como ventana emergente.
+  useEffect(() => {
+    loadFirebase().then((k) => (sdk.current = k)).catch(() => {});
+  }, []);
 
   async function go() {
     setError(null);
@@ -58,9 +75,8 @@ export function GoogleButton({
     }
     setBusy(true);
     try {
-      const app = await getFirebaseApp();
-      const { getAuth, GoogleAuthProvider, signInWithPopup, signOut } = await import("firebase/auth");
-      const auth = getAuth(app!);
+      const kit = sdk.current ?? (sdk.current = await loadFirebase());
+      const { auth, GoogleAuthProvider, signInWithPopup, signOut } = kit;
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       const result = await signInWithPopup(auth, provider);
