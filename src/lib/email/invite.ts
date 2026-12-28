@@ -14,7 +14,9 @@ export function buildInvite(opts: {
   const first = opts.student.trim().split(/\s+/)[0] || "";
   const link = `${opts.site}/unirse/${encodeURIComponent(opts.code)}`;
   const teacher = opts.teacher.trim() || "Tu docente";
-  const group = opts.subject && opts.subject !== opts.className ? `${opts.className} (${opts.subject})` : opts.className;
+  const simple = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const subj = opts.subject?.trim();
+  const group = subj && !simple(opts.className).includes(simple(subj)) ? `${opts.className} (${subj})` : opts.className;
   const mails = opts.emails.join(" o ");
   const subject = `${teacher} te invitó al grupo ${opts.className} en EvalúaQR`;
 

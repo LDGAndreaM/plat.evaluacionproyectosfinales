@@ -1,12 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { requireTeacher } from "@/lib/auth";
 import { buildInvite } from "@/lib/email/invite";
 import { mailConfigured, sendMail } from "@/lib/email/mailer";
 import { siteUrl } from "@/lib/utils";
 
 const MAX_PER_CALL = 150;
+
+/** Dirección desde la que el docente usa la app (la misma que verán sus estudiantes). */
+async function requestOrigin() {
+  const env = siteUrl();
+  if (!env.includes("localhost")) return env;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return env;
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
 /** No reenviar a la misma persona antes de esto (evita dobles clics y abuso). */
 const RESEND_AFTER_MS = 10 * 60 * 1000;
 
@@ -45,7 +57,7 @@ export async function sendInvites(classId: string, ids?: string[]): Promise<Invi
 
   const { data: me } = await supabase.from("organizers").select("full_name, email").eq("id", userId).maybeSingle();
   const teacher = me?.full_name?.trim() || "Tu docente";
-  const site = siteUrl();
+  const site = await requestOrigin();
 
   const sentIds: string[] = [];
   let failed = 0;

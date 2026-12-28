@@ -44,8 +44,10 @@ export function formatDateTime(date: string | null | undefined) {
   return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(new Date(date));
 }
 
+/** Dirección pública de la app. En Vercel, sin NEXT_PUBLIC_SITE_URL, usa el dominio de producción. */
 export function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return (process.env.NEXT_PUBLIC_SITE_URL || (prod ? `https://${prod}` : "http://localhost:3000")).replace(/\/$/, "");
 }
 
 /** Color de texto legible (blanco/negro) sobre un color de fondo hex. */

@@ -17,5 +17,5 @@ export async function sendMail(to: string | string[], msg: { subject: string; ht
     maxConnections: 2,
   });
   const { fromName, ...rest } = msg;
-  await transport.sendMail({ from: { name: fromName || "EvalúaQR", address: process.env.GMAIL_USER! }, to, ...rest });
+  await transport.sendMail({ from: { name: fromName || "EvalúaQR", address: process.env.GMAIL_USER! }, to, ...rest, headers: { "Content-Language": "es-MX" } });
 }

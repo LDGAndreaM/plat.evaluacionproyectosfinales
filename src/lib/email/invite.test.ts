@@ -18,5 +18,9 @@ describe("buildInvite", () => {
     expect(m.text).toContain("maria@potros.itson.edu.mx o maria@gmail.com");
     expect(m.html).toContain("Mtra. Ana &lt;Pérez&gt;");
     expect(m.html).not.toContain("(Programación Web)");
+    const m2 = buildInvite({ student: "Ana", emails: ["a@b.mx"], teacher: "T", className: "Programación Web (LCMD)", subject: "Programación Web", code: "X", site: "https://s" });
+    expect(m2.text).toContain("grupo Programación Web (LCMD) en");
+    const m3 = buildInvite({ student: "Ana", emails: ["a@b.mx"], teacher: "T", className: "LCMD 7A", subject: "Tipografía", code: "X", site: "https://s" });
+    expect(m3.text).toContain("grupo LCMD 7A (Tipografía) en");
   });
 });
