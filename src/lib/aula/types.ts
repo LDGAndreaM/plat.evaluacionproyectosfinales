@@ -54,6 +54,7 @@ export interface ClassStudent {
   section: string | null;
   status: "invited" | "active";
   invited_at: string;
+  invite_sent_at: string | null;
   joined_at: string | null;
 }
 

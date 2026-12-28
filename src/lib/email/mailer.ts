@@ -8,7 +8,7 @@ export function mailConfigured() {
 
 let transport: nodemailer.Transporter | null = null;
 
-export async function sendMail(to: string, msg: { subject: string; html: string; text: string }) {
+export async function sendMail(to: string | string[], msg: { subject: string; html: string; text: string; replyTo?: string; fromName?: string }) {
   if (!mailConfigured()) throw new Error("Correo no configurado");
   transport ??= nodemailer.createTransport({
     service: "gmail",
@@ -16,5 +16,6 @@ export async function sendMail(to: string, msg: { subject: string; html: string;
     pool: true,
     maxConnections: 2,
   });
-  await transport.sendMail({ from: { name: "EvalúaQR", address: process.env.GMAIL_USER! }, to, ...msg });
+  const { fromName, ...rest } = msg;
+  await transport.sendMail({ from: { name: fromName || "EvalúaQR", address: process.env.GMAIL_USER! }, to, ...rest });
 }

@@ -13,6 +13,7 @@ import {
   FileUp,
   Pencil,
   Search,
+  Send,
   Trash2,
   Upload,
   UserPlus,
@@ -32,6 +33,7 @@ import { downloadBlob, slugify } from "@/lib/qr";
 import { cn, formatDate } from "@/lib/utils";
 import type { ProfileView } from "@/lib/profile";
 import { addStudent, importStudents, removeStudent, updateStudent } from "../../actions";
+import { sendInvites, type InviteResult } from "../../invite-actions";
 
 type Filter = "all" | "active" | "invited";
 
@@ -46,6 +48,7 @@ export function StudentsManager({
   profiles = {},
   openImport,
   openAdd,
+  mailEnabled = false,
 }: {
   classId: string;
   className: string;
@@ -53,6 +56,7 @@ export function StudentsManager({
   profiles?: Record<string, ProfileView>;
   openImport?: boolean;
   openAdd?: boolean;
+  mailEnabled?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -62,6 +66,16 @@ export function StudentsManager({
   const [viewing, setViewing] = useState<ClassStudent | null>(null);
   const profileOf = (s: ClassStudent) => (s.user_id ? profiles[s.user_id] : undefined);
   const [pending, start] = useTransition();
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const notInvited = students.filter((s) => s.status === "invited" && !s.user_id && s.email && !s.invite_sent_at).length;
+
+  function invite(ids?: string[], label?: string) {
+    setNotice(null);
+    start(async () => {
+      const res = await sendInvites(classId, ids);
+      setNotice(inviteNotice(res, label));
+    });
+  }
 
   const counts = {
     all: students.length,
@@ -145,12 +159,32 @@ export function StudentsManager({
           <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
             <Upload className="size-4" /> Importar lista
           </Button>
+          {mailEnabled && notInvited > 0 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                if (confirm(`¿Enviar el correo de invitación a ${notInvited} estudiante${notInvited === 1 ? "" : "s"} que aún no lo ${notInvited === 1 ? "ha" : "han"} recibido?`)) invite();
+              }}
+            >
+              <Send className="size-4" /> {pending ? "Enviando…" : `Enviar invitaciones (${notInvited})`}
+            </Button>
+          )}
           <Button size="sm" variant="secondary" onClick={exportList} disabled={!students.length}>
             <Download className="size-4" /> Descargar lista
           </Button>
         </div>
       </div>
 
+      {notice && (
+        <p
+          role="status"
+          className={cn("mx-4 mt-4 flex items-start gap-2 rounded-lg px-3 py-2 text-sm", notice.ok ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-800")}
+        >
+          {notice.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />} {notice.text}
+        </p>
+      )}
       {students.length > 0 && (
         <div className="border-b border-slate-100 p-4">
           <div className="relative max-w-md">
@@ -220,7 +254,14 @@ export function StudentsManager({
                       <StatusBadge s={s} />
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-right">
-                      <RowActions onEdit={() => setEditing(s)} onRemove={() => confirmRemove(s)} disabled={pending} name={studentName(s)} />
+                      <RowActions
+                        onEdit={() => setEditing(s)}
+                        onRemove={() => confirmRemove(s)}
+                        onInvite={mailEnabled && canInvite(s) ? () => invite([s.id], studentName(s)) : undefined}
+                        invited={!!s.invite_sent_at}
+                        disabled={pending}
+                        name={studentName(s)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -245,7 +286,14 @@ export function StudentsManager({
                     {s.section && <span>Grupo {s.section}</span>}
                   </div>
                 </div>
-                <RowActions onEdit={() => setEditing(s)} onRemove={() => confirmRemove(s)} disabled={pending} name={studentName(s)} />
+                <RowActions
+                  onEdit={() => setEditing(s)}
+                  onRemove={() => confirmRemove(s)}
+                  onInvite={mailEnabled && canInvite(s) ? () => invite([s.id], studentName(s)) : undefined}
+                  invited={!!s.invite_sent_at}
+                  disabled={pending}
+                  name={studentName(s)}
+                />
               </li>
             ))}
           </ul>
@@ -256,7 +304,7 @@ export function StudentsManager({
         {viewing && <StudentProfile s={viewing} p={profileOf(viewing)} />}
       </Modal>
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Agregar estudiante">
-        {addOpen && <StudentForm classId={classId} onDone={() => setAddOpen(false)} />}
+        {addOpen && <StudentForm classId={classId} mailEnabled={mailEnabled} onDone={() => setAddOpen(false)} />}
       </Modal>
       <Modal open={!!editing} onClose={() => setEditing(null)} title="Editar estudiante">
         {editing && <StudentForm key={editing.id} classId={classId} student={editing} onDone={() => setEditing(null)} />}
@@ -267,6 +315,7 @@ export function StudentsManager({
             classId={classId}
             className={className}
             existingEmails={students.flatMap((s) => [s.email ?? "", s.alt_email ?? ""]).filter(Boolean)}
+            mailEnabled={mailEnabled}
             onClose={() => setImportOpen(false)}
           />
         )}
@@ -342,15 +391,63 @@ function StatusBadge({ s }: { s: ClassStudent }) {
       <CheckCircle2 className="size-3" /> Activo
     </Badge>
   ) : (
-    <Badge tone="amber" title="Se activará cuando entre con este correo o con el código del grupo">
-      Invitado
+    <Badge
+      tone="amber"
+      title={
+        s.invite_sent_at
+          ? `Correo de invitación enviado el ${formatDate(s.invite_sent_at)}. Se activará cuando entre con su correo o con el código del grupo.`
+          : "Se activará cuando entre con su correo o con el código del grupo"
+      }
+    >
+      {s.invite_sent_at && <Mail className="size-3" />} Invitado
     </Badge>
   );
 }
 
-function RowActions({ onEdit, onRemove, disabled, name }: { onEdit: () => void; onRemove: () => void; disabled?: boolean; name: string }) {
+function canInvite(s: ClassStudent) {
+  return s.status === "invited" && !s.user_id && !!s.email;
+}
+
+function inviteNotice(res: InviteResult, label?: string): { ok: boolean; text: string } {
+  if (!res.ok) return { ok: false, text: res.error };
+  if (!res.sent && res.skipped) return { ok: false, text: "Ya se envió hace unos minutos. Espera un poco para reenviarlo." };
+  if (!res.sent) return { ok: false, text: "No hay estudiantes pendientes de invitar." };
+  const parts = [label && res.sent === 1 ? `Invitación enviada a ${label}.` : `Se enviaron ${res.sent} correo${res.sent === 1 ? "" : "s"} de invitación.`];
+  if (res.failed) parts.push(`${res.failed} no se pudo enviar.`);
+  if (res.remaining) parts.push(`Quedan ${res.remaining} por enviar: vuelve a presionar “Enviar invitaciones”.`);
+  return { ok: true, text: parts.join(" ") };
+}
+
+function RowActions({
+  onEdit,
+  onRemove,
+  onInvite,
+  invited,
+  disabled,
+  name,
+}: {
+  onEdit: () => void;
+  onRemove: () => void;
+  onInvite?: () => void;
+  invited?: boolean;
+  disabled?: boolean;
+  name: string;
+}) {
+  const inviteLabel = `${invited ? "Reenviar" : "Enviar"} correo de invitación a ${name}`;
   return (
     <div className="flex shrink-0 justify-end gap-1">
+      {onInvite && (
+        <button
+          type="button"
+          onClick={onInvite}
+          disabled={disabled}
+          className="rounded-lg p-2 text-slate-500 hover:bg-violet-50 hover:text-violet-700 disabled:opacity-50"
+          aria-label={inviteLabel}
+          title={inviteLabel}
+        >
+          <Send className="size-4" />
+        </button>
+      )}
       <button type="button" onClick={onEdit} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label={`Editar a ${name}`}>
         <Pencil className="size-4" />
       </button>
@@ -367,7 +464,7 @@ function RowActions({ onEdit, onRemove, disabled, name }: { onEdit: () => void; 
   );
 }
 
-function StudentForm({ classId, student, onDone }: { classId: string; student?: ClassStudent; onDone: () => void }) {
+function StudentForm({ classId, student, mailEnabled, onDone }: { classId: string; student?: ClassStudent; mailEnabled?: boolean; onDone: () => void }) {
   const [state, action] = useActionState(student ? updateStudent : addStudent, null);
   const formRef = useRef<HTMLFormElement>(null);
   const [lastState, setLastState] = useState(state);
@@ -412,6 +509,12 @@ function StudentForm({ classId, student, onDone }: { classId: string; student?: 
           <Input id="st-id" name="extra_id" maxLength={60} defaultValue={student?.extra_id ?? ""} />
         </Field>
       </div>
+      {!student && mailEnabled && (
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" name="send_invite" defaultChecked className="size-4 accent-violet-600" />
+          Enviarle un correo de invitación con el enlace del grupo
+        </label>
+      )}
       <FormMessage state={state} />
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onDone}>
@@ -434,16 +537,19 @@ function ImportWizard({
   classId,
   className,
   existingEmails,
+  mailEnabled,
   onClose,
 }: {
   classId: string;
   className: string;
   existingEmails: string[];
+  mailEnabled: boolean;
   onClose: () => void;
 }) {
   const [fileName, setFileName] = useState("");
   const [result, setResult] = useState<RosterParse | null>(null);
-  const [done, setDone] = useState<{ inserted: number; skipped: number } | null>(null);
+  const [done, setDone] = useState<{ inserted: number; skipped: number; invite?: { ok: boolean; text: string } } | null>(null);
+  const [sendEmail, setSendEmail] = useState(mailEnabled);
   const [error, setError] = useState<string | null>(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [pasted, setPasted] = useState("");
@@ -490,8 +596,10 @@ function ImportWizard({
         classId,
         valid.map((r) => r.entry),
       );
-      if (!res.ok) setError(res.error);
-      else setDone({ inserted: res.inserted, skipped: res.skipped });
+      if (!res.ok) return setError(res.error);
+      let invite: { ok: boolean; text: string } | undefined;
+      if (sendEmail && res.ids.length) invite = inviteNotice(await sendInvites(classId, res.ids));
+      setDone({ inserted: res.inserted, skipped: res.skipped, invite });
     });
   }
 
@@ -504,8 +612,16 @@ function ImportWizard({
         </h3>
         <p className="mx-auto max-w-md text-slate-600">
           Quedaron como <strong>invitados</strong>. Entrarán al grupo automáticamente cuando creen su cuenta (o inicien sesión) con su correo.
-          Comparte también el enlace o el código del grupo.
+          {done.invite ? "" : " Comparte también el enlace o el código del grupo."}
         </p>
+        {done.invite && (
+          <p
+            role="status"
+            className={cn("mx-auto flex max-w-md items-start gap-2 rounded-lg px-3 py-2 text-left text-sm", done.invite.ok ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900")}
+          >
+            <Send className="mt-0.5 size-4 shrink-0" /> {done.invite.text}
+          </p>
+        )}
         {problems > 0 && result && (
           <Button variant="secondary" onClick={() => downloadBlob(`errores-${slugify(className)}.csv`, csvBlob(errorReport(result.rows)))}>
             <FileDown className="size-4" /> Descargar las {problems} filas no importadas
@@ -626,12 +742,20 @@ function ImportWizard({
               </tbody>
             </table>
           </div>
+          {mailEnabled ? (
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} className="size-4 accent-violet-600" />
+              Enviar a cada estudiante un correo de invitación con el enlace y el código del grupo
+            </label>
+          ) : (
+            <p className="text-xs text-slate-500">El envío de correos de invitación aún no está activado; comparte el enlace o el código del grupo.</p>
+          )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
             <Button onClick={doImport} disabled={blocked || !valid.length || pending}>
-              {pending ? "Importando…" : `Importar ${valid.length} estudiante${valid.length === 1 ? "" : "s"}`}
+              {pending ? (sendEmail ? "Importando y enviando…" : "Importando…") : `Importar ${valid.length} estudiante${valid.length === 1 ? "" : "s"}`}
             </Button>
           </div>
         </div>

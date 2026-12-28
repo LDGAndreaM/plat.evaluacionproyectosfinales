@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
+import { sendInvites } from "./invite-actions";
 import { createClient } from "@/lib/supabase/server";
 import { CLASS_ICONS, CLASS_IMAGES_BUCKET } from "@/lib/aula/class-icons";
 import { DAYS, type ScheduleSlot } from "@/lib/aula/types";
@@ -140,9 +141,18 @@ export async function addStudent(_prev: ActionResult, fd: FormData): Promise<Act
   if (!f.email) return { ok: false, error: "Escribe el correo: con él, el estudiante entra al grupo automáticamente." };
   if (!EMAIL_RE.test(f.email)) return { ok: false, error: "El correo no es válido." };
   if (f.alt_email && !EMAIL_RE.test(f.alt_email)) return { ok: false, error: "El correo personal no es válido." };
-  const { error } = await supabase.from("class_students").insert({ ...f, first_name: f.first_name, class_id: classId });
+  const { data: created, error } = await supabase
+    .from("class_students")
+    .insert({ ...f, first_name: f.first_name, class_id: classId })
+    .select("id")
+    .single();
   if (error) return { ok: false, error: studentError(error.code) };
   revalidatePath(`/aula/${classId}`, "layout");
+  if (fd.get("send_invite") === "on" && created) {
+    const res = await sendInvites(classId, [created.id]);
+    if (res.ok && res.sent) return { ok: true, message: `${f.first_name} quedó invitado y le enviamos el correo de invitación.` };
+    return { ok: true, message: `${f.first_name} quedó invitado, pero no se envió el correo${res.ok ? "" : `: ${res.error}`}` };
+  }
   return { ok: true, message: `${f.first_name} quedó invitado. Comparte el enlace o el código del grupo.` };
 }
 
@@ -173,7 +183,7 @@ export async function removeStudent(classId: string, id: string) {
 export async function importStudents(
   classId: string,
   entries: RosterEntry[],
-): Promise<{ ok: true; inserted: number; skipped: number } | { ok: false; error: string }> {
+): Promise<{ ok: true; inserted: number; skipped: number; ids: string[] } | { ok: false; error: string }> {
   const { supabase } = await requireTeacher();
   if (entries.length > 1000) return { ok: false, error: "Importa como máximo 1000 estudiantes a la vez." };
   const { data: existing, error: e1 } = await supabase.from("class_students").select("email, alt_email").eq("class_id", classId);
@@ -200,12 +210,14 @@ export async function importStudents(
       extra_id: clip(e.extra_id, 60),
     });
   }
+  let ids: string[] = [];
   if (rows.length) {
-    const { error } = await supabase.from("class_students").insert(rows);
+    const { data, error } = await supabase.from("class_students").insert(rows).select("id");
     if (error) return { ok: false, error: "No se pudo importar la lista. Revisa el archivo e inténtalo de nuevo." };
+    ids = (data ?? []).map((r) => r.id as string);
   }
   revalidatePath(`/aula/${classId}`, "layout");
-  return { ok: true, inserted: rows.length, skipped: entries.length - rows.length };
+  return { ok: true, inserted: rows.length, skipped: entries.length - rows.length, ids };
 }
 
 /* ---------------- Estudiante: unirse ---------------- */

@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { InvitePanel } from "@/components/aula/invite-panel";
 import { getTeacherClass } from "@/lib/aula/data";
 import { requireUser } from "@/lib/auth";
+import { mailConfigured } from "@/lib/email/mailer";
 import { getProfiles } from "@/lib/profile";
 import { byLastName } from "@/lib/aula/types";
 import { StudentsManager } from "./students-manager";
@@ -34,6 +35,7 @@ export default async function StudentsPage({ params, searchParams }: PageProps<"
         profiles={profiles}
         openImport={sp.importar === "1"}
         openAdd={sp.agregar === "1"}
+        mailEnabled={mailConfigured()}
       />
     </div>
   );
