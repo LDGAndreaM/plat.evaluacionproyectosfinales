@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { firebaseConfigured, getFirebaseApp } from "@/lib/firebase";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 function GoogleLogo() {
   return (
@@ -39,8 +40,9 @@ async function loadFirebase() {
 }
 
 /**
- * "Continuar con Google": Firebase muestra la ventana de Google y Supabase crea/abre la cuenta
- * con el token de Google (así las cuentas, permisos y datos siguen en Supabase).
+ * "Continuar con Google": Google muestra su ventana y Supabase crea/abre la cuenta con el token de Google
+ * (así las cuentas, permisos y datos siguen en Supabase). Usa el botón oficial de Google si hay
+ * NEXT_PUBLIC_GOOGLE_CLIENT_ID; si no, la ventana de Firebase.
  */
 export function GoogleButton({
   next,
@@ -57,6 +59,137 @@ export function GoogleButton({
   /** Al registrarse: rol elegido ("teacher" | "student"). Solo se aplica si la cuenta aún no tiene uno. */
   role?: "teacher" | "student";
 }) {
+  if (GOOGLE_CLIENT_ID) return <GoogleIdentityButton next={next} label={label} role={role} acceptPrivacy={acceptPrivacy} disabled={disabled} />;
+  return <FirebaseGoogleButton next={next} label={label} role={role} acceptPrivacy={acceptPrivacy} disabled={disabled} />;
+}
+
+type ButtonProps = { acceptPrivacy?: string; disabled?: boolean; next?: string; label?: string; role?: "teacher" | "student" };
+
+/** Abre la sesión en Supabase con el token de Google y continúa. */
+async function finishGoogleSignIn(idToken: string, { next, role, acceptPrivacy }: Pick<ButtonProps, "next" | "role" | "acceptPrivacy">) {
+  const supabase = createClient();
+  const { error: err } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken });
+  if (err) throw err;
+  if (role) await supabase.rpc("set_my_role", { new_role: role });
+  if (acceptPrivacy) await supabase.rpc("accept_privacy", { version: acceptPrivacy });
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/inicio";
+  window.location.assign(safeNext);
+}
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+interface GsiApi {
+  initialize(o: { client_id: string; callback: (r: { credential?: string }) => void; ux_mode?: string; use_fedcm_for_button?: boolean; itp_support?: boolean; context?: string }): void;
+  renderButton(el: HTMLElement, o: Record<string, unknown>): void;
+}
+declare global {
+  interface Window {
+    google?: { accounts?: { id?: GsiApi } };
+  }
+}
+
+let gsiScript: Promise<GsiApi> | null = null;
+function loadGsi() {
+  gsiScript ??= new Promise<GsiApi>((resolve, reject) => {
+    if (window.google?.accounts?.id) return resolve(window.google.accounts.id);
+    const el = document.createElement("script");
+    el.src = "https://accounts.google.com/gsi/client?hl=es-419";
+    el.async = true;
+    el.onload = () => (window.google?.accounts?.id ? resolve(window.google.accounts.id) : reject(new Error("No cargó Google")));
+    el.onerror = () => {
+      gsiScript = null;
+      reject(new Error("No se pudo cargar el botón de Google. Revisa tu conexión."));
+    };
+    document.head.appendChild(el);
+  });
+  return gsiScript;
+}
+
+/**
+ * Botón oficial de Google (Google Identity Services). La ventana la abre Google desde su propio botón,
+ * así que el navegador no la bloquea. Devuelve el token de Google y Supabase crea la sesión.
+ */
+function GoogleIdentityButton({ next, label, role, acceptPrivacy, disabled }: ButtonProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hint, setHint] = useState(false);
+  const opts = useRef({ next, role, acceptPrivacy });
+  useEffect(() => {
+    opts.current = { next, role, acceptPrivacy };
+  }, [next, role, acceptPrivacy]);
+
+  useEffect(() => {
+    let alive = true;
+    loadGsi()
+      .then((gsi) => {
+        if (!alive || !box.current) return;
+        gsi.initialize({
+          client_id: GOOGLE_CLIENT_ID!,
+          ux_mode: "popup",
+          use_fedcm_for_button: true,
+          itp_support: true,
+          context: "signin",
+          callback: async (r) => {
+            if (!r.credential) return;
+            setError(null);
+            setBusy(true);
+            try {
+              await finishGoogleSignIn(r.credential, opts.current);
+            } catch (e) {
+              const err = e as { code?: string; message?: string };
+              setError(friendlyError(err.code ?? "", err.message ?? ""));
+              setBusy(false);
+            }
+          },
+        });
+        gsi.renderButton(box.current, {
+          type: "standard",
+          theme: "outline",
+          size: "large",
+          shape: "rectangular",
+          text: label && /registr/i.test(label) ? "signup_with" : "continue_with",
+          logo_alignment: "center",
+          locale: "es_419",
+          width: Math.min(400, Math.max(200, Math.round(box.current.parentElement?.clientWidth ?? 320))),
+        });
+      })
+      .catch((e: Error) => alive && setError(e.message));
+    return () => {
+      alive = false;
+    };
+  }, [label]);
+
+  return (
+    <div className="space-y-2">
+      <div className="relative flex min-h-11 justify-center">
+        <div ref={box} className={cn("flex justify-center transition-opacity", (disabled || busy) && "pointer-events-none opacity-50")} aria-label={label} />
+        {disabled && (
+          <button
+            type="button"
+            className="absolute inset-0 cursor-not-allowed"
+            aria-label="Primero acepta el aviso de privacidad"
+            onClick={() => setHint(true)}
+          />
+        )}
+        {busy && (
+          <span className="absolute inset-0 grid place-items-center">
+            <Loader2 className="size-5 animate-spin text-slate-500" />
+          </span>
+        )}
+      </div>
+      {disabled && hint && <p className="text-center text-sm text-amber-800">Primero marca la casilla del aviso de privacidad.</p>}
+      {error && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Respaldo con Firebase (ventana emergente) mientras no esté configurado NEXT_PUBLIC_GOOGLE_CLIENT_ID. */
+function FirebaseGoogleButton({ next, label = "Continuar con Google", role, acceptPrivacy, disabled }: ButtonProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sdk = useRef<FirebaseKit | null>(null);
@@ -84,13 +217,7 @@ export function GoogleButton({
       await signOut(auth).catch(() => {});
       if (!idToken) throw new Error("Google no devolvió un token válido.");
 
-      const supabase = createClient();
-      const { error: err } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken });
-      if (err) throw err;
-      if (role) await supabase.rpc("set_my_role", { new_role: role });
-      if (acceptPrivacy) await supabase.rpc("accept_privacy", { version: acceptPrivacy });
-      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/inicio";
-      window.location.assign(safeNext);
+      await finishGoogleSignIn(idToken, { next, role, acceptPrivacy });
     } catch (e) {
       const err = e as { code?: string; message?: string };
       setError(friendlyError(err.code ?? "", err.message ?? ""));

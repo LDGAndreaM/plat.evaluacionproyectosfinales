@@ -67,6 +67,16 @@ Después ve a **Deployments → ⋯ → Redeploy**.
 
 Listo: abre https://evaluaqr.vercel.app/login y presiona **Continuar con Google**. Si un maestro ya tenía cuenta con el mismo correo, entra a esa misma cuenta con sus eventos y herramientas.
 
+**D. Botón oficial de Google (recomendado, evita que el navegador bloquee la ventana)**
+
+1. Entra a https://console.cloud.google.com con la cuenta del proyecto de Firebase y elige el proyecto **EvaluaQR** (arriba a la izquierda).
+2. Menú → **APIs y servicios → Credenciales**. En *ID de clientes de OAuth 2.0* abre **Web client (auto created by Google Service)**.
+3. En **Orígenes autorizados de JavaScript** → **Agregar URI** → `https://evaluaqr.vercel.app` → **Guardar**. (Puede tardar unos minutos en aplicarse.)
+4. Copia el **ID de cliente** de esa misma página (termina en `.apps.googleusercontent.com`; es el mismo que pegaste en Supabase).
+5. En Vercel → *Settings → Environments* agrega `NEXT_PUBLIC_GOOGLE_CLIENT_ID` con ese ID y haz **Redeploy**.
+
+Con esto el botón de Google lo dibuja Google y su ventana nunca se bloquea. Mientras falte la variable, se sigue usando la ventana de Firebase.
+
 Si aparece un aviso en amarillo al usar el botón, el mismo aviso dice qué paso falta (por ejemplo, “dominio no autorizado” = paso A.5).
 
 ### 1.4 Antes de cada evento (importante)
