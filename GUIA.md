@@ -246,6 +246,12 @@ En la tabla capturas los rubros manuales (escribe y presiona Enter) y ves por es
 - **Docentes:** nueva entrega, nuevo justificante (o actualizado) y estudiante que se unió a un grupo.
 - *Ver todas* abre la lista completa, donde puedes marcar todo como leído o borrar las leídas. (Por ahora no se envían correos.)
 
+### Compartir en Google Classroom
+
+- En cada actividad publicada aparece **Compartir en Classroom**. Google abre su ventana: eliges la clase de Classroom y se crea una **tarea** con el título, las instrucciones, la fecha y el enlace a la actividad en EvalúaQR. Revisa la fecha y los puntos en Classroom antes de **Asignar** (Classroom no los toma del enlace).
+- En **Estudiantes**, junto al enlace del grupo, **Publicar invitación en Classroom** crea un aviso con el enlace para unirse.
+- Los estudiantes entregan y ven su calificación en EvalúaQR. Classroom no se actualiza solo: si editas la actividad aquí, cámbiala también allá.
+
 **Calendario** (menú *Calendario académico* / *Calendario*): vista por mes con entregas, publicaciones programadas (solo docente), días de clase según el horario del grupo, pases de lista y eventos de evaluación. Toca los filtros de colores para ocultar o mostrar cada tipo. Con **Agregar a mi calendario (.ics)** descargas las entregas y eventos de los próximos 6 meses para Google Calendar, Outlook o el calendario del celular (con aviso un día antes).
 
 **Avisos, co-docentes y más:** pestaña *Avisos* para anuncios al grupo (llegan como notificación); en *Configuración* agregas **co-docentes** por correo y **duplicas el grupo** para el siguiente periodo (con actividades como borrador, sin alumnos). En cada entrega hay **Comentarios** para conversar con el estudiante. La guía con capturas está en **Ayuda** (menú lateral o `/ayuda`).

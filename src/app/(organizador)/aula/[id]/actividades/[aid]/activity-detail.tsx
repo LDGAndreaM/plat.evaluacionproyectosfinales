@@ -26,6 +26,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { ResourceList, SubmissionFiles } from "@/components/aula/activity-bits";
+import { ShareClassroomButton } from "@/components/aula/share-classroom";
 import { SubmissionComments } from "@/components/aula/submission-comments";
 import { WorksheetPlayer } from "@/components/worksheet/player";
 import {
@@ -184,6 +185,20 @@ export function ActivityDetail({
             <Button variant="ghost" size="sm" disabled={pending} onClick={() => confirm("¿Regresar a borrador? Tus estudiantes dejarán de verla.") && start(() => setActivityStatus(classId, a.id, "draft"))}>
               <EyeOff className="size-4" /> Ocultar
             </Button>
+          )}
+          {a.status !== "draft" && (
+            <ShareClassroomButton
+              path={`/actividades/${a.id}`}
+              title={a.title}
+              itemType="assignment"
+              body={[
+                a.instructions?.trim(),
+                a.due_at ? `Entrega: ${dueLabel(a.due_at)}` : "",
+                "Entrega y revisa tu calificación en EvalúaQR (entra con tu correo institucional).",
+              ]
+                .filter(Boolean)
+                .join("\n\n")}
+            />
           )}
           <Button variant="ghost" size="sm" disabled={pending} onClick={() => start(() => duplicateActivity(classId, a.id))}>
             <Copy className="size-4" /> Duplicar

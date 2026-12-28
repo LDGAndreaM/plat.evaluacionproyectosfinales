@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Modal } from "@/components/ui/modal";
 import { qrDataUrl } from "@/lib/qr";
+import { ShareClassroomButton } from "@/components/aula/share-classroom";
 
 /** Enlace, código y QR para que los estudiantes entren al grupo. */
 export function InvitePanel({ code, enabled, className }: { code: string; enabled: boolean; className?: string }) {
@@ -60,6 +61,13 @@ export function InvitePanel({ code, enabled, className }: { code: string; enable
               <CopyButton value={link} />
             </div>
           </div>
+          <ShareClassroomButton
+            path={`/unirse/${code}`}
+            itemType="announcement"
+            label="Publicar invitación en Classroom"
+            title="Únete al grupo en EvalúaQR"
+            body={`Entra con tu correo institucional para ver avisos, actividades, asistencia y calificaciones. Código del grupo: ${code}`}
+          />
         </div>
       </div>
       <Modal open={big} onClose={() => setBig(false)} title="Únete al grupo" size="xl">
