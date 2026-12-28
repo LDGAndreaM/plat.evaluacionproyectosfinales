@@ -26,8 +26,8 @@ export function buildInvite(opts: {
     `${teacher} te agregó al grupo ${group} en EvalúaQR, donde verás avisos, actividades, asistencia y calificaciones.`,
     ``,
     `1. Entra a ${link}`,
-    `2. Crea tu cuenta (o inicia sesión) con ${mails}.`,
-    `   Con ese correo entrarás al grupo automáticamente.`,
+    `2. Presiona "Continuar con Google" y elige ${mails},`,
+    `   o crea tu cuenta con ese correo. Así entrarás al grupo automáticamente.`,
     ``,
     `Código del grupo: ${opts.code}`,
     ``,
@@ -43,7 +43,7 @@ export function buildInvite(opts: {
       <p style="font-size:16px;color:#1e1b4b;margin:22px 0 0">Hola${first ? ` ${esc(first)}` : ""}:</p>
       <p style="font-size:15px;color:#334155;line-height:1.55;margin:10px 0 0"><strong>${esc(teacher)}</strong> te agregó al grupo <strong>${esc(group)}</strong> en EvalúaQR, donde verás avisos, actividades, asistencia y calificaciones.</p>
       <p style="margin:24px 0"><a href="${esc(link)}" style="display:inline-block;background:#6a11cb;color:#fff;text-decoration:none;font-weight:700;padding:13px 24px;border-radius:10px">Unirme al grupo</a></p>
-      <p style="font-size:14px;color:#334155;line-height:1.55;margin:0">Crea tu cuenta (o inicia sesión) con <strong>${esc(mails)}</strong>: con ese correo entrarás al grupo automáticamente.</p>
+      <p style="font-size:14px;color:#334155;line-height:1.55;margin:0">Presiona <strong>Continuar con Google</strong> y elige <strong>${esc(mails)}</strong> (o crea tu cuenta con ese correo): así entrarás al grupo automáticamente, sin crear contraseña.</p>
       <p style="font-size:14px;color:#334155;margin:16px 0 0">Código del grupo: <strong style="font-family:monospace;font-size:17px;letter-spacing:.12em;color:#6a11cb">${esc(opts.code)}</strong></p>
       <p style="font-size:12px;color:#94a3b8;line-height:1.5;margin-top:28px">Si no esperabas este correo, puedes ignorarlo.<br>EvalúaQR es una herramienta independiente creada por un docente; no es oficial de ninguna institución.</p>
     </td></tr>

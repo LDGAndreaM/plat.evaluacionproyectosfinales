@@ -5,6 +5,8 @@ import { ClassBadge } from "@/components/aula/stat-card";
 import { JoinForm } from "@/components/aula/join-form";
 import { createClient } from "@/lib/supabase/server";
 import { semesterLabel } from "@/lib/utils";
+import { OrDivider } from "../../google-button";
+import { GoogleJoin } from "./google-join";
 
 export const metadata: Metadata = { title: "Invitación a grupo" };
 
@@ -46,6 +48,8 @@ export default async function InvitePage({ params }: PageProps<"/unirse/[code]">
   const claims = auth?.claims && !auth.claims.is_anonymous ? auth.claims : null;
   let state: "anon" | "owner" | "member" | "teacher" | "can-join" = "anon";
   if (claims) {
+    // Si el docente lo invitó con este correo, queda dentro del grupo en este momento
+    await supabase.rpc("claim_invitations");
     const [{ data: me }, { data: membership }] = await Promise.all([
       supabase.from("organizers").select("role").eq("id", claims.sub).maybeSingle(),
       supabase.from("class_students").select("id").eq("class_id", cls.id).eq("user_id", claims.sub).maybeSingle(),
@@ -107,6 +111,8 @@ export default async function InvitePage({ params }: PageProps<"/unirse/[code]">
           <JoinForm defaultCode={code} hiddenCode />
         ) : (
           <div className="space-y-3">
+            <GoogleJoin next={next} />
+            <OrDivider text="o con tu correo" />
             <LinkButton
               href={`/registro?rol=estudiante&next=${encodeURIComponent(next)}`}
               size="lg"
