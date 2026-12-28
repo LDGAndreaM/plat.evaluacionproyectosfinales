@@ -102,6 +102,7 @@ function studentFields(fd: FormData) {
     first_name: str(fd, "first_name", 80),
     last_name: str(fd, "last_name", 120) ?? "",
     email: str(fd, "email", 200)?.toLowerCase() ?? null,
+    alt_email: str(fd, "alt_email", 200)?.toLowerCase() ?? null,
     student_number: str(fd, "student_number", 40),
     section: str(fd, "section", 40),
     extra_id: str(fd, "extra_id", 60),
@@ -120,6 +121,7 @@ export async function addStudent(_prev: ActionResult, fd: FormData): Promise<Act
   if (!f.first_name) return { ok: false, error: "Escribe el nombre." };
   if (!f.email) return { ok: false, error: "Escribe el correo: con él, el estudiante entra al grupo automáticamente." };
   if (!EMAIL_RE.test(f.email)) return { ok: false, error: "El correo no es válido." };
+  if (f.alt_email && !EMAIL_RE.test(f.alt_email)) return { ok: false, error: "El correo personal no es válido." };
   const { error } = await supabase.from("class_students").insert({ ...f, first_name: f.first_name, class_id: classId });
   if (error) return { ok: false, error: studentError(error.code) };
   revalidatePath(`/aula/${classId}`, "layout");
@@ -133,6 +135,7 @@ export async function updateStudent(_prev: ActionResult, fd: FormData): Promise<
   const f = studentFields(fd);
   if (!f.first_name) return { ok: false, error: "Escribe el nombre." };
   if (f.email && !EMAIL_RE.test(f.email)) return { ok: false, error: "El correo no es válido." };
+  if (f.alt_email && !EMAIL_RE.test(f.alt_email)) return { ok: false, error: "El correo personal no es válido." };
   // El correo de un estudiante que ya entró con su cuenta no se cambia aquí
   const { data: current } = await supabase.from("class_students").select("user_id, email").eq("id", id).maybeSingle();
   const update = current?.user_id ? { ...f, first_name: f.first_name, email: current.email } : { ...f, first_name: f.first_name };
@@ -155,21 +158,25 @@ export async function importStudents(
 ): Promise<{ ok: true; inserted: number; skipped: number } | { ok: false; error: string }> {
   const { supabase } = await requireTeacher();
   if (entries.length > 1000) return { ok: false, error: "Importa como máximo 1000 estudiantes a la vez." };
-  const { data: existing, error: e1 } = await supabase.from("class_students").select("email").eq("class_id", classId);
+  const { data: existing, error: e1 } = await supabase.from("class_students").select("email, alt_email").eq("class_id", classId);
   if (e1) return { ok: false, error: "No tienes acceso a este grupo." };
-  const seen = new Set((existing ?? []).map((r) => (r.email ?? "").toLowerCase()));
+  const seen = new Set((existing ?? []).flatMap((r) => [r.email ?? "", r.alt_email ?? ""]).filter(Boolean).map((m) => m.toLowerCase()));
   const clip = (v: string | null | undefined, n: number) => (v ?? "").trim().slice(0, n) || null;
   const rows = [];
   for (const e of entries) {
     const email = (e.email ?? "").trim().toLowerCase();
     const first = clip(e.first_name, 80);
-    if (!first || !EMAIL_RE.test(email) || seen.has(email)) continue;
+    let alt = (e.alt_email ?? "").trim().toLowerCase() || null;
+    if (alt && (alt === email || !EMAIL_RE.test(alt))) alt = null;
+    if (!first || !EMAIL_RE.test(email) || seen.has(email) || (alt && seen.has(alt))) continue;
     seen.add(email);
+    if (alt) seen.add(alt);
     rows.push({
       class_id: classId,
       first_name: first,
       last_name: clip(e.last_name, 120) ?? "",
       email,
+      alt_email: alt,
       student_number: clip(e.student_number, 40),
       section: clip(e.section, 40),
       extra_id: clip(e.extra_id, 60),

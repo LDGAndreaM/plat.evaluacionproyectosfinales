@@ -6,9 +6,57 @@ describe("parseRoster", () => {
   it("lee la plantilla sin errores", () => {
     const r = parseRoster(ROSTER_TEMPLATE);
     expect(r.missingColumns).toEqual([]);
+    expect(r.unknownColumns).toEqual([]);
     expect(r.rows).toHaveLength(2);
     expect(r.rows.every((x) => x.status === "ok")).toBe(true);
-    expect(r.rows[0].entry).toMatchObject({ first_name: "Ana Sofía", last_name: "López García", student_number: "00000123456", section: "7A" });
+    expect(r.rows[0].entry).toMatchObject({
+      first_name: "Ana Sofía López García",
+      last_name: "",
+      student_number: "00000123456",
+      email: "ana.lopez123456@potros.itson.edu.mx",
+      alt_email: "ana.lopez@gmail.com",
+    });
+  });
+
+  it("lee la lista de la escuela pegada desde Excel (tabuladores)", () => {
+    const tsv = [
+      "ID\tNombre\tCorreo personal\tCorreo institucional",
+      "00000218685\tMARÍA JOSÉ DE LA CRUZ PÉREZ\tMaria@Gmail.com\tmaria.cruz218685@potros.itson.edu.mx",
+      "00000218686\tLuis Soto\t\tluis.soto@potros.itson.edu.mx",
+      "00000218687\tEva Ruiz\teva@hotmail.com\t",
+    ].join("\n");
+    const r = parseRoster(tsv);
+    expect(r.missingColumns).toEqual([]);
+    expect(r.rows.map((x) => x.status)).toEqual(["ok", "ok", "ok"]);
+    expect(r.rows[0].entry).toMatchObject({
+      first_name: "María José de la Cruz Pérez",
+      student_number: "00000218685",
+      email: "maria.cruz218685@potros.itson.edu.mx",
+      alt_email: "maria@gmail.com",
+    });
+    expect(r.rows[1].entry.alt_email).toBeNull();
+    // Sin correo institucional se usa el personal
+    expect(r.rows[2].entry).toMatchObject({ email: "eva@hotmail.com", alt_email: null });
+  });
+
+  it("detecta repetidos y existentes también por el correo personal", () => {
+    const csv = [
+      "ID,Nombre,Correo personal,Correo institucional",
+      "1,Ana,ana@gmail.com,ana@potros.itson.edu.mx",
+      "2,Ana B,ana@gmail.com,anab@potros.itson.edu.mx",
+      "3,Mar,mar@gmail.com,mar2@potros.itson.edu.mx",
+    ].join("\n");
+    const r = parseRoster(csv, ["mar@gmail.com"]);
+    expect(r.rows.map((x) => x.status)).toEqual(["ok", "duplicate", "existing"]);
+    const report = errorReport(r.rows);
+    expect(report.split(/\r?\n/)[0]).toBe("Línea,ID,Nombre,Correo personal,Correo institucional,Problema");
+    expect(report).toContain("ana@gmail.com,anab@potros.itson.edu.mx");
+  });
+
+  it("sigue aceptando el formato anterior (ID va a ID externo si hay matrícula)", () => {
+    const r = parseRoster("Nombre,Apellidos,Correo,Matrícula,Grupo,ID\nAna,López,ana@x.mx,123,7A,X9\n");
+    expect(r.missingColumns).toEqual([]);
+    expect(r.rows[0].entry).toMatchObject({ first_name: "Ana", last_name: "López", student_number: "123", section: "7A", extra_id: "X9" });
   });
 
   it("acepta encabezados con variantes y BOM", () => {
@@ -18,8 +66,8 @@ describe("parseRoster", () => {
   });
 
   it("detecta columnas faltantes", () => {
-    const r = parseRoster("Nombre,Correo\nAna,a@b.co\n");
-    expect(r.missingColumns).toEqual(["Apellidos"]);
+    expect(parseRoster("Nombre,Matrícula\nAna,1\n").missingColumns).toEqual(["Correo institucional"]);
+    expect(parseRoster("ID,Correo institucional\n1,a@b.co\n").missingColumns).toEqual(["Nombre"]);
   });
 
   it("marca errores, duplicados y existentes", () => {

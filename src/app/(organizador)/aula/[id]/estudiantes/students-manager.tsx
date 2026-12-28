@@ -77,7 +77,7 @@ export function StudentsManager({
     return students.filter((s) => {
       if (filter !== "all" && s.status !== filter) return false;
       if (!q) return true;
-      const hay = `${s.first_name} ${s.last_name} ${s.email ?? ""} ${s.student_number ?? ""} ${s.section ?? ""}`
+      const hay = `${s.first_name} ${s.last_name} ${s.email ?? ""} ${s.alt_email ?? ""} ${s.student_number ?? ""} ${s.section ?? ""}`
         .toLowerCase()
         .normalize("NFD")
         .replace(/[̀-ͯ]/g, "");
@@ -87,12 +87,13 @@ export function StudentsManager({
 
   function exportList() {
     const csv = Papa.unparse({
-      fields: ["No.", "Apellidos", "Nombre", "Correo", "Matrícula", "Grupo", "ID", "Estado", "Se unió"],
+      fields: ["No.", "Apellidos", "Nombre", "Correo", "Correo personal", "Matrícula", "Grupo", "ID", "Estado", "Se unió"],
       data: students.map((s, i) => [
         i + 1,
         s.last_name,
         s.first_name,
         s.email ?? "",
+        s.alt_email ?? "",
         s.student_number ?? "",
         s.section ?? "",
         s.extra_id ?? "",
@@ -265,7 +266,7 @@ export function StudentsManager({
           <ImportWizard
             classId={classId}
             className={className}
-            existingEmails={students.map((s) => s.email ?? "").filter(Boolean)}
+            existingEmails={students.flatMap((s) => [s.email ?? "", s.alt_email ?? ""]).filter(Boolean)}
             onClose={() => setImportOpen(false)}
           />
         )}
@@ -284,13 +285,14 @@ function StudentProfile({ s, p }: { s: ClassStudent; p?: ProfileView }) {
           <div className="text-lg font-bold text-slate-900">{studentName(s)}</div>
           <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-500">
             <StatusBadge s={s} />
-            {s.student_number && <span>Matrícula {s.student_number}</span>}
+            {s.student_number && <span>ID {s.student_number}</span>}
             {s.section && <span>Grupo {s.section}</span>}
           </div>
         </div>
       </div>
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-        <Info icon={Mail} label="Correo de la cuenta" value={s.email} href={s.email ? `mailto:${s.email}` : undefined} />
+        <Info icon={Mail} label="Correo" value={s.email} href={s.email ? `mailto:${s.email}` : undefined} />
+        {s.alt_email && <Info icon={Mail} label="Correo personal" value={s.alt_email} href={`mailto:${s.alt_email}`} />}
         <Info icon={AtSign} label="Correo de contacto" value={p?.contact_email} href={p?.contact_email ? `mailto:${p.contact_email}` : undefined} />
         <Info icon={Phone} label="Teléfono" value={p?.phone} href={p?.phone ? `tel:${p.phone}` : undefined} />
         <Info icon={GraduationCap} label="Carrera o programa" value={p?.program} />
@@ -397,13 +399,16 @@ function StudentForm({ classId, student, onDone }: { classId: string; student?: 
         >
           <Input id="st-email" name="email" type="email" required={!student} disabled={linked} maxLength={200} defaultValue={student?.email ?? ""} />
         </Field>
-        <Field label="Matrícula" htmlFor="st-num">
+        <Field label="Correo personal (opcional)" htmlFor="st-alt" className="sm:col-span-2" hint="Si crea su cuenta con este correo, también entrará al grupo.">
+          <Input id="st-alt" name="alt_email" type="email" maxLength={200} defaultValue={student?.alt_email ?? ""} />
+        </Field>
+        <Field label="ID / matrícula" htmlFor="st-num">
           <Input id="st-num" name="student_number" maxLength={40} defaultValue={student?.student_number ?? ""} />
         </Field>
         <Field label="Grupo / sección" htmlFor="st-sec">
           <Input id="st-sec" name="section" maxLength={40} defaultValue={student?.section ?? ""} placeholder="7A" />
         </Field>
-        <Field label="ID (opcional)" htmlFor="st-id" hint="Otro identificador de tu escuela.">
+        <Field label="ID externo (opcional)" htmlFor="st-id" hint="Otro identificador de tu escuela.">
           <Input id="st-id" name="extra_id" maxLength={60} defaultValue={student?.extra_id ?? ""} />
         </Field>
       </div>
@@ -441,6 +446,8 @@ function ImportWizard({
   const [done, setDone] = useState<{ inserted: number; skipped: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const [pasteOpen, setPasteOpen] = useState(false);
   const [pending, start] = useTransition();
 
   async function onFile(file: File | undefined) {
@@ -452,11 +459,17 @@ function ImportWizard({
       return;
     }
     if (/\.xlsx?$/i.test(file.name)) {
-      setError("Ese es un archivo de Excel. En Excel elige Archivo → Guardar como → “CSV UTF-8 (delimitado por comas)” y súbelo de nuevo.");
+      setError("Ese es un archivo de Excel. Ábrelo, selecciona las columnas (con encabezados), cópialas y pégalas en “O pega la lista copiada de Excel”, o guárdalo como “CSV UTF-8”.");
+      setPasteOpen(true);
       return;
     }
-    const text = await file.text();
-    setFileName(file.name);
+    readText(await file.text(), file.name);
+  }
+
+  function readText(text: string, name: string) {
+    setError(null);
+    setDone(null);
+    setFileName(name);
     const parsed = parseRoster(text, existingEmails);
     if (!parsed.rows.length) {
       setError("El archivo no tiene filas con estudiantes.");
@@ -509,8 +522,8 @@ function ImportWizard({
     <div className="space-y-5">
       <ol className="grid gap-3 text-sm sm:grid-cols-3">
         {[
-          "Descarga la plantilla y llénala en Excel o Google Sheets.",
-          "Guárdala como CSV (UTF-8) y súbela aquí.",
+          "Usa la lista que te da la escuela: ID, Nombre, Correo personal, Correo institucional.",
+          "Súbela como CSV o copia las columnas en Excel y pégalas abajo.",
           "Revisa la vista previa y confirma.",
         ].map((t, i) => (
           <li key={t} className="flex gap-2 rounded-xl bg-lavender/60 p-3 text-violet-950">
@@ -531,8 +544,25 @@ function ImportWizard({
         {fileName && <span className="truncate text-sm text-slate-500">{fileName}</span>}
       </div>
       <p className="text-xs text-slate-500">
-        Columnas obligatorias: <strong>Nombre, Apellidos, Correo</strong>. Opcionales: Matrícula, Grupo, ID.
+        Columnas en el orden de la escuela: <strong>ID, Nombre, Correo personal, Correo institucional</strong>. Se usa el correo
+        institucional para vincular al estudiante; si entra con el personal, también se vincula. Incluye la fila de encabezados.
       </p>
+      <details className="rounded-xl border border-slate-200 p-3 text-sm" open={pasteOpen} onToggle={(e) => setPasteOpen(e.currentTarget.open)}>
+        <summary className="cursor-pointer font-medium text-violet-800">O pega la lista copiada de Excel</summary>
+        <textarea
+          aria-label="Lista pegada desde Excel"
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+          rows={6}
+          placeholder={"ID\tNombre\tCorreo personal\tCorreo institucional\n00000123456\tAna López García\tana@gmail.com\tana.lopez@potros.itson.edu.mx"}
+          className="mt-2 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+        />
+        <div className="mt-2 flex justify-end">
+          <Button size="sm" onClick={() => readText(pasted, "Lista pegada")} disabled={!pasted.trim()}>
+            Revisar lista pegada
+          </Button>
+        </div>
+      </details>
 
       {error && (
         <p role="alert" className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -544,7 +574,7 @@ function ImportWizard({
         <div className="space-y-3">
           {blocked && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-              Faltan columnas: <strong>{result.missingColumns.join(", ")}</strong>. Usa la plantilla para que los encabezados coincidan.
+              Faltan columnas: <strong>{result.missingColumns.join(", ")}</strong>. Revisa que la primera fila tenga los encabezados (ID, Nombre, Correo personal, Correo institucional).
             </p>
           )}
           {result.unknownColumns.length > 0 && (
@@ -570,10 +600,10 @@ function ImportWizard({
               <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-2">Línea</th>
+                  <th className="px-3 py-2">ID</th>
                   <th className="px-3 py-2">Nombre</th>
-                  <th className="px-3 py-2">Apellidos</th>
-                  <th className="px-3 py-2">Correo</th>
-                  <th className="px-3 py-2">Matrícula</th>
+                  <th className="px-3 py-2">Correo institucional</th>
+                  <th className="px-3 py-2">Correo personal</th>
                   <th className="px-3 py-2">Estado</th>
                 </tr>
               </thead>
@@ -583,10 +613,10 @@ function ImportWizard({
                   .map((r) => (
                     <tr key={r.line} className={r.status === "error" ? "bg-red-50/50" : undefined}>
                       <td className="px-3 py-1.5 text-slate-400">{r.line}</td>
-                      <td className="px-3 py-1.5">{r.entry.first_name || <em className="text-red-600">vacío</em>}</td>
-                      <td className="px-3 py-1.5">{r.entry.last_name || <em className="text-red-600">vacío</em>}</td>
-                      <td className="max-w-48 truncate px-3 py-1.5">{r.entry.email || <em className="text-red-600">vacío</em>}</td>
                       <td className="px-3 py-1.5">{r.entry.student_number}</td>
+                      <td className="px-3 py-1.5">{`${r.entry.first_name} ${r.entry.last_name}`.trim() || <em className="text-red-600">vacío</em>}</td>
+                      <td className="max-w-48 truncate px-3 py-1.5">{r.entry.email || <em className="text-red-600">vacío</em>}</td>
+                      <td className="max-w-48 truncate px-3 py-1.5 text-slate-500">{r.entry.alt_email}</td>
                       <td className="px-3 py-1.5">
                         <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_INFO[r.status].cls)}>{STATUS_INFO[r.status].label}</span>
                         {r.problems.length > 0 && <div className="mt-0.5 text-xs text-slate-500">{r.problems.join("; ")}</div>}

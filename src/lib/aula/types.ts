@@ -46,6 +46,7 @@ export interface ClassStudent {
   first_name: string;
   last_name: string;
   email: string | null;
+  alt_email: string | null;
   student_number: string | null;
   extra_id: string | null;
   section: string | null;
