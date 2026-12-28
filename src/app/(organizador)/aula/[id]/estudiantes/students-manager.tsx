@@ -143,7 +143,7 @@ export function StudentsManager({
             <UserPlus className="size-4" /> Agregar
           </Button>
           <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
-            <Upload className="size-4" /> Importar CSV
+            <Upload className="size-4" /> Importar lista
           </Button>
           <Button size="sm" variant="secondary" onClick={exportList} disabled={!students.length}>
             <Download className="size-4" /> Descargar lista
@@ -158,7 +158,7 @@ export function StudentsManager({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por nombre, correo o matrícula"
+              placeholder="Buscar por nombre, correo o ID"
               aria-label="Buscar estudiante"
               className="pl-9"
             />
@@ -191,7 +191,7 @@ export function StudentsManager({
                   <th className="px-4 py-2.5 font-semibold">#</th>
                   <th className="px-4 py-2.5 font-semibold">Estudiante</th>
                   <th className="px-4 py-2.5 font-semibold">Correo</th>
-                  <th className="px-4 py-2.5 font-semibold">Matrícula</th>
+                  <th className="px-4 py-2.5 font-semibold">ID</th>
                   <th className="px-4 py-2.5 font-semibold">Grupo</th>
                   <th className="px-4 py-2.5 font-semibold">Estado</th>
                   <th className="px-4 py-2.5">
@@ -261,7 +261,7 @@ export function StudentsManager({
       <Modal open={!!editing} onClose={() => setEditing(null)} title="Editar estudiante">
         {editing && <StudentForm key={editing.id} classId={classId} student={editing} onDone={() => setEditing(null)} />}
       </Modal>
-      <Modal open={importOpen} onClose={() => setImportOpen(false)} title="Importar estudiantes desde CSV" size="xl">
+      <Modal open={importOpen} onClose={() => setImportOpen(false)} title="Importar lista de estudiantes" size="xl">
         {importOpen && (
           <ImportWizard
             classId={classId}

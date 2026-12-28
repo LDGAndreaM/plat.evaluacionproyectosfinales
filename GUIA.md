@@ -167,7 +167,7 @@ Para todas:
 **Crear un grupo.** Menú → *Aula · Mis grupos* → **Crear nuevo grupo**: nombre, materia, periodo, semestre, color, descripción y días/horario.
 
 **Agregar estudiantes (3 formas):**
-1. **Importar CSV:** pestaña *Estudiantes* → **Importar CSV** → *Descargar plantilla*. Llénala en Excel (Nombre, Apellidos, Correo; opcional Matrícula, Grupo, ID), guárdala como **CSV UTF-8** y súbela. Verás una vista previa: las filas con errores (correo inválido, nombre vacío) o duplicadas no se importan y puedes descargar el **reporte de errores**.
+1. **Importar lista:** pestaña *Estudiantes* → **Importar lista**. Usa la lista que entrega la escuela con las columnas **ID, Nombre, Correo personal, Correo institucional** (con la fila de encabezados). Puedes subirla como **CSV** o copiar las columnas en Excel y pegarlas en *“O pega la lista copiada de Excel”*. El ID se guarda como matrícula; el correo institucional es el principal y el personal queda como alterno: el estudiante entra al grupo con cualquiera de los dos. (También se acepta el formato anterior: Nombre, Apellidos, Correo, Matrícula, Grupo, ID.) Verás una vista previa: las filas con errores (correo inválido, nombre vacío) o duplicadas no se importan y puedes descargar el **reporte de errores**.
 2. **Agregar uno por uno** con el botón *Agregar*.
 3. **Enlace o código:** en *Resumen* aparece el código del grupo (ej. `7J8ZS6E`), el enlace y un QR que puedes **proyectar en clase**.
 
