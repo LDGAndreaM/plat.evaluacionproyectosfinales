@@ -73,9 +73,9 @@ Listo: abre https://evaluaqr.vercel.app/login y presiona **Continuar con Google*
 2. Menú → **APIs y servicios → Credenciales**. En *ID de clientes de OAuth 2.0* abre **Web client (auto created by Google Service)**.
 3. En **Orígenes autorizados de JavaScript** → **Agregar URI** → `https://evaluaqr.vercel.app` → **Guardar**. (Puede tardar unos minutos en aplicarse.)
 4. Copia el **ID de cliente** de esa misma página (termina en `.apps.googleusercontent.com`; es el mismo que pegaste en Supabase).
-5. En Vercel → *Settings → Environments* agrega `NEXT_PUBLIC_GOOGLE_CLIENT_ID` con ese ID y haz **Redeploy**.
+5. En Vercel → *Settings → Environments* agrega `NEXT_PUBLIC_GOOGLE_CLIENT_ID` con ese ID y `NEXT_PUBLIC_GOOGLE_BUTTON` = `oficial`, y haz **Redeploy**. (Sin `NEXT_PUBLIC_GOOGLE_BUTTON` se sigue usando Firebase.)
 
-Con esto el botón de Google lo dibuja Google y su ventana nunca se bloquea. Mientras falte la variable, se sigue usando la ventana de Firebase.
+Con esto el botón de Google lo dibuja Google y su ventana nunca se bloquea. Si aparece `origin_mismatch`, falta el paso 3 en el mismo cliente cuyo ID pusiste en Vercel.
 
 Si aparece un aviso en amarillo al usar el botón, el mismo aviso dice qué paso falta (por ejemplo, “dominio no autorizado” = paso A.5).
 

@@ -41,8 +41,8 @@ async function loadFirebase() {
 
 /**
  * "Continuar con Google": Google muestra su ventana y Supabase crea/abre la cuenta con el token de Google
- * (así las cuentas, permisos y datos siguen en Supabase). Usa el botón oficial de Google si hay
- * NEXT_PUBLIC_GOOGLE_CLIENT_ID; si no, la ventana de Firebase.
+ * (así las cuentas, permisos y datos siguen en Supabase). Por defecto usa la ventana de Firebase;
+ * el botón oficial de Google solo con NEXT_PUBLIC_GOOGLE_BUTTON=oficial.
  */
 export function GoogleButton({
   next,
@@ -76,7 +76,9 @@ async function finishGoogleSignIn(idToken: string, { next, role, acceptPrivacy }
   window.location.assign(safeNext);
 }
 
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+// El botón oficial de Google queda apagado: se usa Firebase (como antes). Para activarlo, además de
+// NEXT_PUBLIC_GOOGLE_CLIENT_ID hay que autorizar el origen en Google Cloud y poner NEXT_PUBLIC_GOOGLE_BUTTON=oficial.
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_BUTTON === "oficial" ? process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID : undefined;
 
 interface GsiApi {
   initialize(o: { client_id: string; callback: (r: { credential?: string }) => void; ux_mode?: string; use_fedcm_for_button?: boolean; itp_support?: boolean; context?: string }): void;
@@ -188,7 +190,7 @@ function GoogleIdentityButton({ next, label, role, acceptPrivacy, disabled }: Bu
   );
 }
 
-/** Respaldo con Firebase (ventana emergente) mientras no esté configurado NEXT_PUBLIC_GOOGLE_CLIENT_ID. */
+/** Ventana de Google con Firebase (opción predeterminada). */
 function FirebaseGoogleButton({ next, label = "Continuar con Google", role, acceptPrivacy, disabled }: ButtonProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
