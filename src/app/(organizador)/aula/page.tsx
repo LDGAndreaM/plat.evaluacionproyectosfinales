@@ -76,7 +76,7 @@ export default async function AulaPage({ searchParams }: PageProps<"/aula">) {
                 <div className="h-2" style={{ background: c.color }} />
                 <div className="p-5">
                   <div className="flex items-start gap-3">
-                    <ClassBadge color={c.color} name={c.name} />
+                    <ClassBadge color={c.color} name={c.name} icon={c.icon} image={c.image_url} />
                     <div className="min-w-0 flex-1">
                       <h2 className="font-bold leading-tight text-slate-900 group-hover:text-violet-700">{c.name}</h2>
                       {c.isCoTeacher && <span className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">Co-docente</span>}
@@ -156,7 +156,7 @@ function StudentClassGrid({ classes }: { classes: Awaited<ReturnType<typeof getS
           <Card className="h-full overflow-hidden rounded-2xl transition-shadow group-hover:shadow-md">
             <div className="h-2" style={{ background: c.color }} />
             <div className="flex items-start gap-3 p-5">
-              <ClassBadge color={c.color} name={c.name} />
+              <ClassBadge color={c.color} name={c.name} icon={c.icon} image={c.image_url} />
               <div className="min-w-0 flex-1">
                 <h3 className="font-bold leading-tight text-slate-900 group-hover:text-violet-700">{c.name}</h3>
                 <p className="mt-0.5 text-sm text-slate-500">{[c.subject, semesterLabel(c.grade)].filter(Boolean).join(" · ")}</p>

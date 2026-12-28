@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
+import { ClassIconPicker } from "@/components/aula/class-icon-picker";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -27,6 +28,7 @@ export function ClassForm({
   const [state, formAction] = useActionState(action, null);
   const [schedule, setSchedule] = useState<ScheduleSlot[]>(cls?.schedule ?? []);
   const [color, setColor] = useState(cls?.color ?? CLASS_COLORS[0]);
+  const [name, setName] = useState(cls?.name ?? "");
 
   const update = (i: number, patch: Partial<ScheduleSlot>) =>
     setSchedule((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -39,7 +41,7 @@ export function ClassForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Nombre del grupo" htmlFor="name" required className="sm:col-span-2">
-          <Input id="name" name="name" required maxLength={150} defaultValue={cls?.name} placeholder="Diseño de Interfaces · 7A" />
+          <Input id="name" name="name" required maxLength={150} value={name} onChange={(e) => setName(e.target.value)} placeholder="Diseño de Interfaces · 7A" />
         </Field>
         <Field label="Materia" htmlFor="subject">
           <Input id="subject" name="subject" maxLength={150} defaultValue={cls?.subject ?? ""} placeholder="Diseño de Interfaces de Usuario" />
@@ -72,6 +74,10 @@ export function ClassForm({
             ))}
           </div>
         </Field>
+        <div className="sm:col-span-2">
+          <span className="mb-1.5 block text-sm font-medium text-slate-800">Ícono o foto de la materia</span>
+          <ClassIconPicker name={name} color={color} defaultIcon={cls?.icon} defaultImage={cls?.image_url} />
+        </div>
         <Field label="Descripción" htmlFor="description" className="sm:col-span-2">
           <Textarea id="description" name="description" maxLength={2000} defaultValue={cls?.description ?? ""} placeholder="Aula, objetivos o lo que quieras que vean tus estudiantes." />
         </Field>

@@ -151,7 +151,7 @@ async function TeacherHome({ name }: { name: string }) {
               {active.slice(0, 4).map((c) => (
                 <li key={c.id}>
                   <Link href={`/aula/${c.id}`} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-violet-50/60">
-                    <ClassBadge color={c.color} name={c.name} />
+                    <ClassBadge color={c.color} name={c.name} icon={c.icon} image={c.image_url} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-slate-900">{c.name}</div>
                       <div className="truncate text-sm text-slate-500">
@@ -286,7 +286,7 @@ async function StudentHome({ name }: { name: string }) {
               {active.map((c) => (
                 <li key={c.id}>
                   <Link href={`/aula/${c.id}`} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-violet-50/60">
-                    <ClassBadge color={c.color} name={c.name} />
+                    <ClassBadge color={c.color} name={c.name} icon={c.icon} image={c.image_url} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-slate-900">{c.name}</div>
                       <div className="truncate text-sm text-slate-500">

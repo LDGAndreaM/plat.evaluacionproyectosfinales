@@ -86,7 +86,7 @@ export async function deleteMyAccount(confirmText: string) {
       subs?.forEach((s) => ((s.files ?? []) as { path: string }[]).forEach((f) => add("activity-files", f.path)));
     }
     // Imágenes de eventos y de fichas (carpeta del docente)
-    for (const bucket of ["event-assets", "worksheet-assets"]) {
+    for (const bucket of ["event-assets", "worksheet-assets", "class-images"]) {
       const { data: top } = await supabase.storage.from(bucket).list(userId, { limit: 1000 });
       for (const item of top ?? []) {
         if (item.id) add(bucket, `${userId}/${item.name}`);

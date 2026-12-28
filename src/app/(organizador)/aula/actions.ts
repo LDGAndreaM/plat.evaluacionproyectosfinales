@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { CLASS_ICONS, CLASS_IMAGES_BUCKET } from "@/lib/aula/class-icons";
 import { DAYS, type ScheduleSlot } from "@/lib/aula/types";
 import { EMAIL_RE, type RosterEntry } from "@/lib/aula/roster";
 import type { ActionResult } from "@/lib/types";
@@ -26,6 +27,8 @@ function parseSchedule(raw: FormDataEntryValue | null): ScheduleSlot[] {
 
 function classFields(fd: FormData) {
   const color = String(fd.get("color") ?? "");
+  const icon = String(fd.get("icon") ?? "");
+  const image = String(fd.get("image_url") ?? "");
   return {
     name: str(fd, "name", 150),
     subject: str(fd, "subject", 150),
@@ -34,7 +37,18 @@ function classFields(fd: FormData) {
     description: str(fd, "description", 2000),
     schedule: parseSchedule(fd.get("schedule")),
     color: /^#[0-9a-fA-F]{6}$/.test(color) ? color.toLowerCase() : "#6a11cb",
+    icon: icon && CLASS_ICONS[icon] ? icon : null,
+    image_url: image.startsWith(CLASS_IMAGE_PREFIX) && image.length <= 500 ? image : null,
   };
+}
+
+const CLASS_IMAGE_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${CLASS_IMAGES_BUCKET}/`;
+
+/** Borra del Storage una foto de grupo que ya no se usa (si es de la carpeta del docente). */
+async function removeClassImage(supabase: Awaited<ReturnType<typeof requireTeacher>>["supabase"], userId: string, url: string | null | undefined) {
+  if (!url?.startsWith(CLASS_IMAGE_PREFIX)) return;
+  const path = decodeURIComponent(url.slice(CLASS_IMAGE_PREFIX.length));
+  if (path.startsWith(`${userId}/`)) await supabase.storage.from(CLASS_IMAGES_BUCKET).remove([path]);
 }
 
 export async function createClass(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -52,12 +66,14 @@ export async function createClass(_prev: ActionResult, fd: FormData): Promise<Ac
 }
 
 export async function updateClass(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { supabase } = await requireTeacher();
+  const { supabase, userId } = await requireTeacher();
   const id = String(fd.get("id") ?? "");
   const fields = classFields(fd);
   if (!fields.name) return { ok: false, error: "Escribe el nombre del grupo." };
+  const { data: before } = await supabase.from("classes").select("image_url").eq("id", id).maybeSingle();
   const { error } = await supabase.from("classes").update({ ...fields, name: fields.name }).eq("id", id);
   if (error) return { ok: false, error: "No se pudieron guardar los cambios." };
+  if (before?.image_url && before.image_url !== fields.image_url) await removeClassImage(supabase, userId, before.image_url);
   revalidatePath(`/aula/${id}`, "layout");
   revalidatePath("/aula");
   return { ok: true, message: "Cambios guardados." };
@@ -71,8 +87,10 @@ export async function setClassArchived(id: string, archived: boolean) {
 }
 
 export async function deleteClass(id: string) {
-  const { supabase } = await requireTeacher();
-  await supabase.from("classes").delete().eq("id", id);
+  const { supabase, userId } = await requireTeacher();
+  const { data: before } = await supabase.from("classes").select("image_url").eq("id", id).maybeSingle();
+  const { error } = await supabase.from("classes").delete().eq("id", id);
+  if (!error) await removeClassImage(supabase, userId, before?.image_url);
   revalidatePath("/aula");
   redirect("/aula");
 }

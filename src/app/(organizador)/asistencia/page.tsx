@@ -45,7 +45,7 @@ export default async function MyAttendancePage() {
             return (
               <Card key={c.id} className="overflow-hidden rounded-2xl">
                 <div className="flex flex-wrap items-center gap-3 p-5">
-                  <ClassBadge color={c.color} name={c.name} />
+                  <ClassBadge color={c.color} name={c.name} icon={c.icon} image={c.image_url} />
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-slate-900">{c.name}</div>
                     <div className="mt-1 flex flex-wrap gap-1.5">

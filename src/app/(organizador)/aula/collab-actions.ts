@@ -79,6 +79,7 @@ export async function duplicateClass(_prev: ActionResult, fd: FormData): Promise
       description: src.description,
       schedule: src.schedule,
       color: src.color,
+      icon: src.icon,
       att_late_after_min: src.att_late_after_min,
       att_lat: src.att_lat,
       att_lng: src.att_lng,

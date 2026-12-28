@@ -26,6 +26,8 @@ export interface ClassRow {
   description: string | null;
   schedule: ScheduleSlot[];
   color: string;
+  icon: string | null;
+  image_url: string | null;
   join_code: string;
   join_enabled: boolean;
   archived_at: string | null;
@@ -70,6 +72,8 @@ export interface MyClass {
   teacher_email: string | null;
   archived: boolean;
   joined_at: string | null;
+  icon: string | null;
+  image_url: string | null;
 }
 
 /** Colores sugeridos para los grupos (paleta EvalúaQR). */

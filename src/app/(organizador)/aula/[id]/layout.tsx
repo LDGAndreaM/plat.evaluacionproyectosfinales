@@ -31,7 +31,7 @@ export default async function ClassLayout({ children, params }: LayoutProps<"/au
         <ArrowLeft className="size-4" /> Mis grupos
       </Link>
       <div className="flex flex-wrap items-center gap-4">
-        <ClassBadge color={cls.color} name={cls.name} className="size-14 text-lg" />
+        <ClassBadge color={cls.color} name={cls.name} icon={cls.icon} image={cls.image_url} className="size-14 text-lg" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-extrabold leading-tight text-violet-950 sm:text-3xl">{cls.name}</h1>
@@ -86,7 +86,7 @@ async function StudentClassView({ id }: { id: string }) {
       <Card className="overflow-hidden rounded-2xl">
         <div className="h-2.5" style={{ background: c.color }} />
         <div className="flex flex-wrap items-start gap-4 p-5 sm:p-6">
-          <ClassBadge color={c.color} name={c.name} className="size-16 text-xl" />
+          <ClassBadge color={c.color} name={c.name} icon={c.icon} image={c.image_url} className="size-16 text-xl" />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-extrabold text-violet-950 sm:text-3xl">{c.name}</h1>
             <p className="text-slate-600">{[c.subject, semesterLabel(c.grade), c.period].filter(Boolean).join(" · ")}</p>

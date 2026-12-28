@@ -31,7 +31,7 @@ export default async function TeacherReportsPage() {
             <ul className="divide-y divide-slate-100">
               {classes.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                  <ClassBadge color={c.color} name={c.name} />
+                  <ClassBadge color={c.color} name={c.name} icon={c.icon} image={c.image_url} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-bold text-slate-900">{c.name}</div>
                     <div className="text-xs text-slate-500">

@@ -164,7 +164,7 @@ Para todas:
 
 **Cuentas.** Al registrarse, cada persona elige **Soy docente** o **Soy estudiante**. Los docentes ven Aula, Evaluación de proyectos y Herramientas; los estudiantes solo ven sus grupos. (Si alguien entra con Google por primera vez, se le pregunta una sola vez.)
 
-**Crear un grupo.** Menú → *Aula · Mis grupos* → **Crear nuevo grupo**: nombre, materia, periodo, semestre, color, descripción y días/horario.
+**Crear un grupo.** Menú → *Aula · Mis grupos* → **Crear nuevo grupo**: nombre, materia, periodo, semestre, color, **ícono o foto de la materia**, descripción y días/horario. En *Ícono o foto de la materia* elige **Iniciales** (como antes), **Ícono** (banco integrado con buscador: tipografía, código, cámara, laboratorio…) o **Foto** (sube una imagen; se recorta en cuadrado). Se cambia cuando quieras en *Configuración* y lo ven también tus estudiantes.
 
 **Agregar estudiantes (3 formas):**
 1. **Importar lista:** pestaña *Estudiantes* → **Importar lista**. Usa la lista que entrega la escuela con las columnas **ID, Nombre, Correo personal, Correo institucional** (con la fila de encabezados). Puedes subirla como **CSV** o copiar las columnas en Excel y pegarlas en *“O pega la lista copiada de Excel”*. El ID se guarda como matrícula; el correo institucional es el principal y el personal queda como alterno: el estudiante entra al grupo con cualquiera de los dos. (También se acepta el formato anterior: Nombre, Apellidos, Correo, Matrícula, Grupo, ID.) Verás una vista previa: las filas con errores (correo inválido, nombre vacío) o duplicadas no se importan y puedes descargar el **reporte de errores**.

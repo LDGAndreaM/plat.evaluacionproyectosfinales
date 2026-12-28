@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { CLASS_ICONS } from "@/lib/aula/class-icons";
 import { cn } from "@/lib/utils";
 
 const TONES = {
@@ -40,7 +41,36 @@ export function StatCard({
 }
 
 /** Ícono cuadrado con el color del grupo. */
-export function ClassBadge({ color, name, className }: { color: string; name: string; className?: string }) {
+export function ClassBadge({
+  color,
+  name,
+  icon,
+  image,
+  className,
+}: {
+  color: string;
+  name: string;
+  icon?: string | null;
+  image?: string | null;
+  className?: string;
+}) {
+  const base = cn("grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl text-base font-extrabold", className);
+  if (image) {
+    return (
+      <span className={base} style={{ background: `${color}1f` }} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={image} alt="" className="size-full object-cover" loading="lazy" />
+      </span>
+    );
+  }
+  const Icon = icon ? CLASS_ICONS[icon]?.Icon : undefined;
+  if (Icon) {
+    return (
+      <span className={base} style={{ background: `${color}1f`, color }} aria-hidden>
+        <Icon className="size-[52%]" strokeWidth={2} />
+      </span>
+    );
+  }
   const letters = name
     .split(/\s+/)
     .filter((w) => w.length > 2 || /^[A-ZÁÉÍÓÚÑ]/.test(w))
@@ -48,11 +78,7 @@ export function ClassBadge({ color, name, className }: { color: string; name: st
     .map((w) => w[0]?.toUpperCase())
     .join("");
   return (
-    <span
-      className={cn("grid size-12 shrink-0 place-items-center rounded-2xl text-base font-extrabold", className)}
-      style={{ background: `${color}1f`, color }}
-      aria-hidden
-    >
+    <span className={base} style={{ background: `${color}1f`, color }} aria-hidden>
       {letters || "G"}
     </span>
   );
