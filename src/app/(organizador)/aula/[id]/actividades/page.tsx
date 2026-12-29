@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CalendarClock, ChevronRight, ClipboardList, LayoutList, Plus, Table2, Users } from "lucide-react";
+import { CalendarClock, ChevronRight, ClipboardList, GraduationCap, LayoutList, Plus, Table2, Users } from "lucide-react";
+import { ClassroomImportButton } from "@/components/aula/classroom";
 import { LinkButton } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { getTeacherClass } from "@/lib/aula/data";
@@ -35,7 +36,7 @@ export default async function ActivitiesPage({ params, searchParams }: PageProps
   const { id } = await params;
   const sp = await searchParams;
   const view = sp.v === "seguimiento" ? "seguimiento" : "lista";
-  const { students } = await getTeacherClass(id);
+  const { cls, students } = await getTeacherClass(id);
   const { activities, submissions, teams } = await getClassActivities(id);
   const active = students.filter((s) => s.status === "active").sort(byLastName);
   const now = nowMs();
@@ -78,16 +79,23 @@ export default async function ActivitiesPage({ params, searchParams }: PageProps
             </Link>
           ))}
         </nav>
-        <LinkButton href={`/aula/${id}/actividades/nueva`} className="rounded-xl">
-          <Plus className="size-4" /> Nueva actividad
-        </LinkButton>
+        <div className="flex flex-wrap gap-2">
+          <ClassroomImportButton
+            classId={id}
+            linked={cls.classroom_course_id ? { id: cls.classroom_course_id, name: cls.classroom_course_name ?? "Classroom", url: cls.classroom_course_url ?? null } : null}
+            importedIds={activities.map((a) => a.classroom_coursework_id).filter((x): x is string => Boolean(x))}
+          />
+          <LinkButton href={`/aula/${id}/actividades/nueva`} className="rounded-xl">
+            <Plus className="size-4" /> Nueva actividad
+          </LinkButton>
+        </div>
       </div>
 
       {activities.length === 0 ? (
         <EmptyState
           icon={<ClipboardList className="size-10" />}
           title="Aún no hay actividades"
-          description="Crea tareas, investigaciones o asigna tus herramientas interactivas (fichas, trivia, sopa de letras…)."
+          description="Crea tareas, investigaciones o asigna tus herramientas interactivas (fichas, trivia, sopa de letras…), o trae tus tareas de Google Classroom para calificarlas aquí."
           action={
             <LinkButton href={`/aula/${id}/actividades/nueva`}>
               <Plus className="size-4" /> Nueva actividad
@@ -103,6 +111,11 @@ export default async function ActivitiesPage({ params, searchParams }: PageProps
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", KIND_INFO[a.kind].cls)}>{KIND_INFO[a.kind].label}</span>
                     <StatusChip a={a} now={now} />
+                    {a.submit_in === "classroom" && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                        <GraduationCap className="size-3.5" /> Classroom
+                      </span>
+                    )}
                     {a.mode === "team" && (
                       <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                         <Users className="size-3.5" /> En equipos

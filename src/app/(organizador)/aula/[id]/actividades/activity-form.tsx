@@ -216,7 +216,12 @@ export function ActivityForm({
         {mode === "team" && <p className="text-sm text-slate-500">Después de guardar podrás formar los equipos (al azar o a mano). Cualquier integrante entrega por todo el equipo.</p>}
       </fieldset>
 
-      {kind !== "interactive" && (
+      {activity?.submit_in === "classroom" ? (
+        <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <strong>Se entrega en Google Classroom.</strong> Los cambios aquí son solo para EvalúaQR; si vuelves a traer la tarea desde Classroom, se actualizan el
+          título, las instrucciones, la fecha y los puntos.
+        </p>
+      ) : kind !== "interactive" && (
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm font-semibold text-slate-900">Formas de entrega</legend>
           <Toggle name="accept_text" label="Texto" hint="Escribir la respuesta directamente." defaultChecked={activity?.accept_text ?? true} />

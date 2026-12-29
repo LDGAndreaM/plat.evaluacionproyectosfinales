@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { firebaseConfigured, getFirebaseApp } from "@/lib/firebase";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { GOOGLE_CLIENT_ID as GSI_CLIENT_ID, loadGsi } from "@/lib/google/gsi";
 
 function GoogleLogo() {
   return (
@@ -78,34 +79,7 @@ async function finishGoogleSignIn(idToken: string, { next, role, acceptPrivacy }
 
 // El botón oficial de Google queda apagado: se usa Firebase (como antes). Para activarlo, además de
 // NEXT_PUBLIC_GOOGLE_CLIENT_ID hay que autorizar el origen en Google Cloud y poner NEXT_PUBLIC_GOOGLE_BUTTON=oficial.
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_BUTTON === "oficial" ? process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID : undefined;
-
-interface GsiApi {
-  initialize(o: { client_id: string; callback: (r: { credential?: string }) => void; ux_mode?: string; use_fedcm_for_button?: boolean; itp_support?: boolean; context?: string }): void;
-  renderButton(el: HTMLElement, o: Record<string, unknown>): void;
-}
-declare global {
-  interface Window {
-    google?: { accounts?: { id?: GsiApi } };
-  }
-}
-
-let gsiScript: Promise<GsiApi> | null = null;
-function loadGsi() {
-  gsiScript ??= new Promise<GsiApi>((resolve, reject) => {
-    if (window.google?.accounts?.id) return resolve(window.google.accounts.id);
-    const el = document.createElement("script");
-    el.src = "https://accounts.google.com/gsi/client?hl=es-419";
-    el.async = true;
-    el.onload = () => (window.google?.accounts?.id ? resolve(window.google.accounts.id) : reject(new Error("No cargó Google")));
-    el.onerror = () => {
-      gsiScript = null;
-      reject(new Error("No se pudo cargar el botón de Google. Revisa tu conexión."));
-    };
-    document.head.appendChild(el);
-  });
-  return gsiScript;
-}
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_BUTTON === "oficial" ? GSI_CLIENT_ID : undefined;
 
 /**
  * Botón oficial de Google (Google Identity Services). La ventana la abre Google desde su propio botón,
@@ -124,8 +98,9 @@ function GoogleIdentityButton({ next, label, role, acceptPrivacy, disabled }: Bu
   useEffect(() => {
     let alive = true;
     loadGsi()
-      .then((gsi) => {
-        if (!alive || !box.current) return;
+      .then((accounts) => {
+        const gsi = accounts.id;
+        if (!alive || !box.current || !gsi) return;
         gsi.initialize({
           client_id: GOOGLE_CLIENT_ID!,
           ux_mode: "popup",

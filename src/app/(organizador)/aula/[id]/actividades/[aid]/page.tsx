@@ -13,7 +13,7 @@ import { ActivityDetail } from "./activity-detail";
 export default async function ActivityPage({ params }: PageProps<"/aula/[id]/actividades/[aid]">) {
   const { id, aid } = await params;
   const { supabase } = await requireTeacher();
-  const { students } = await getTeacherClass(id);
+  const { cls, students } = await getTeacherClass(id);
   const { activities, submissions, teams } = await getClassActivities(id);
   const activity = activities.find((a) => a.id === aid);
   if (!activity) notFound();
@@ -34,7 +34,9 @@ export default async function ActivityPage({ params }: PageProps<"/aula/[id]/act
     }
   }
 
-  const roster = students.filter((s) => s.status === "active").sort(byLastName);
+  // En tareas de Classroom también aparecen quienes aún no se unen a EvalúaQR (entregan allá)
+  const fromClassroom = activity.submit_in === "classroom";
+  const roster = students.filter((s) => s.status === "active" || fromClassroom).sort(byLastName);
   const profiles = await getProfiles(supabase, roster.map((s) => s.user_id ?? ""));
   return (
     <div className="space-y-4">
@@ -50,6 +52,7 @@ export default async function ActivityPage({ params }: PageProps<"/aula/[id]/act
         tool={tool ? { kind: tool.kind, title: tool.title, worksheet: tool.kind === "worksheet" ? (tool.data as WorksheetData) : null } : null}
         auto={auto}
         avatars={Object.fromEntries([...profiles].map(([k, v]) => [k, v.avatar_url]))}
+        classroomCourseId={cls.classroom_course_id ?? null}
       />
     </div>
   );

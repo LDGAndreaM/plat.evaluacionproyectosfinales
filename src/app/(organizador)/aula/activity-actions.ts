@@ -68,7 +68,10 @@ export async function saveActivity(_prev: ActionResult, fd: FormData): Promise<A
   const accept_text = fd.get("accept_text") === "on";
   const accept_files = fd.get("accept_files") === "on";
   const accept_link = fd.get("accept_link") === "on";
-  if (kind !== "interactive" && !accept_text && !accept_files && !accept_link)
+  // Las tareas de Classroom no reciben entregas aquí
+  const { data: current } = id ? await supabase.from("activities").select("submit_in").eq("id", id).maybeSingle() : { data: null };
+  const fromClassroom = current?.submit_in === "classroom";
+  if (kind !== "interactive" && !fromClassroom && !accept_text && !accept_files && !accept_link)
     return { ok: false, error: "Elige al menos una forma de entrega (texto, archivos o enlace)." };
 
   const row = {
@@ -134,7 +137,7 @@ export async function duplicateActivity(classId: string, id: string) {
   const { id: _i, created_at: _c, updated_at: _u, ...rest } = a;
   const { data } = await supabase
     .from("activities")
-    .insert({ ...rest, title: `${a.title} (copia)`.slice(0, 200), status: "draft", publish_at: null })
+    .insert({ ...rest, classroom_coursework_id: null, title: `${a.title} (copia)`.slice(0, 200), status: "draft", publish_at: null })
     .select("id")
     .single();
   revalidatePath(`/aula/${classId}`, "layout");

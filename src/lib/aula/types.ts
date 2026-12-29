@@ -28,6 +28,9 @@ export interface ClassRow {
   color: string;
   icon: string | null;
   image_url: string | null;
+  classroom_course_id?: string | null;
+  classroom_course_name?: string | null;
+  classroom_course_url?: string | null;
   join_code: string;
   join_enabled: boolean;
   archived_at: string | null;

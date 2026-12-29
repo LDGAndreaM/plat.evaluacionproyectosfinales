@@ -126,6 +126,7 @@ export async function duplicateClass(_prev: ActionResult, fd: FormData): Promise
         accept_text: a.accept_text,
         accept_files: a.accept_files,
         accept_link: a.accept_link,
+        submit_in: a.submit_in ?? "evaluaqr",
         resources,
         grade_category: a.grade_category,
       });

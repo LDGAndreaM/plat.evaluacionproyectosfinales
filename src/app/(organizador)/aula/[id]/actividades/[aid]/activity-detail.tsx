@@ -3,6 +3,7 @@
 import {
   CalendarClock,
   Copy,
+  ExternalLink,
   Eye,
   EyeOff,
   Link2,
@@ -27,6 +28,7 @@ import { Input, Select, Textarea } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { ResourceList, SubmissionFiles } from "@/components/aula/activity-bits";
 import { ShareClassroomButton } from "@/components/aula/share-classroom";
+import { ClassroomAttachments, ClassroomSyncButton } from "@/components/aula/classroom";
 import { SubmissionComments } from "@/components/aula/submission-comments";
 import { WorksheetPlayer } from "@/components/worksheet/player";
 import {
@@ -88,6 +90,7 @@ export function ActivityDetail({
   tool,
   auto,
   avatars,
+  classroomCourseId = null,
 }: {
   classId: string;
   activity: Activity;
@@ -97,6 +100,7 @@ export function ActivityDetail({
   tool: { kind: ToolKind; title: string; worksheet: WorksheetData | null } | null;
   auto: Auto;
   avatars: Record<string, string | null>;
+  classroomCourseId?: string | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -158,8 +162,8 @@ export function ActivityDetail({
               <CalendarClock className="size-4" /> {a.due_at ? `Entrega: ${dueLabel(a.due_at)}${isPastDue(a, now) ? " (venció)" : ""}` : "Sin fecha límite"}
             </span>
             <span>Máx. {formatScore(Number(a.max_score))} pts</span>
-            <span>{a.max_attempts === 0 ? "Intentos ilimitados" : `${a.max_attempts} intento${a.max_attempts === 1 ? "" : "s"}`}</span>
-            {a.due_at && <span>{a.allow_late ? (a.late_penalty_pct ? `Tarde: −${a.late_penalty_pct}%` : "Acepta tardías") : "No acepta tardías"}</span>}
+            {a.submit_in !== "classroom" && <span>{a.max_attempts === 0 ? "Intentos ilimitados" : `${a.max_attempts} intento${a.max_attempts === 1 ? "" : "s"}`}</span>}
+            {a.due_at && a.submit_in !== "classroom" && <span>{a.allow_late ? (a.late_penalty_pct ? `Tarde: −${a.late_penalty_pct}%` : "Acepta tardías") : "No acepta tardías"}</span>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -186,7 +190,17 @@ export function ActivityDetail({
               <EyeOff className="size-4" /> Ocultar
             </Button>
           )}
-          {a.status !== "draft" && (
+          {a.submit_in === "classroom" && a.classroom_url && (
+            <a
+              href={a.classroom_url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              <ExternalLink className="size-4" /> Abrir en Classroom
+            </a>
+          )}
+          {a.status !== "draft" && a.submit_in !== "classroom" && (
             <ShareClassroomButton
               path={`/actividades/${a.id}`}
               title={a.title}
@@ -214,6 +228,16 @@ export function ActivityDetail({
           </Button>
         </div>
       </div>
+
+      {a.submit_in === "classroom" && (
+        <Card className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border-emerald-200 bg-emerald-50/60 p-4">
+          <p className="max-w-xl text-sm text-emerald-900">
+            <strong>Se entrega en Google Classroom.</strong> Trae las entregas para verlas y calificarlas aquí; los archivos se quedan en Drive. Puedes volver a traerlas cuando
+            quieras (por ejemplo, después de la fecha límite).
+          </p>
+          <ClassroomSyncButton classId={classId} activityId={a.id} courseId={classroomCourseId} courseWorkId={a.classroom_coursework_id ?? null} />
+        </Card>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -302,7 +326,7 @@ export function ActivityDetail({
                       <div className="font-medium text-slate-900">{o.label}</div>
                       <div className="truncate text-xs text-slate-500">
                         {o.sublabel ? `${o.sublabel} · ` : ""}
-                        {sub ? `Intento ${sub.attempt} · ${formatDate(sub.submitted_at)} ${timeLabel(sub.submitted_at)}` : "Sin entrega"}
+                        {sub ? `${sub.source === "classroom" ? "En Classroom" : `Intento ${sub.attempt}`} · ${formatDate(sub.submitted_at)} ${timeLabel(sub.submitted_at)}` : "Sin entrega"}
                         {auto[sub?.id ?? ""] ? ` · Automática: ${formatScore(auto[sub!.id].score)}` : ""}
                       </div>
                     </div>
@@ -405,7 +429,7 @@ function GradePanel({
           <div className="font-bold text-slate-900">{owner.label}</div>
           {owner.sublabel && <div className="text-sm text-slate-500">{owner.sublabel}</div>}
           <div className="text-sm text-slate-500">
-            Entregó {formatDate(sub.submitted_at)} a las {timeLabel(sub.submitted_at)}
+            Entregó{sub.source === "classroom" ? " en Classroom" : ""} {formatDate(sub.submitted_at)} a las {timeLabel(sub.submitted_at)}
             {a.mode === "team" && byId.get(sub.student_id) ? ` · por ${studentName(byId.get(sub.student_id)!)}` : ""}
             {sub.is_late && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Tarde</span>}
           </div>
@@ -430,6 +454,7 @@ function GradePanel({
           </a>
         )}
         <SubmissionFiles files={sub.files ?? []} getUrl={activityFileUrl} />
+        {sub.source === "classroom" && <ClassroomAttachments items={sub.classroom_attachments ?? []} />}
         {tool && tool.kind !== "worksheet" && sub.answers && <p className="text-sm text-slate-600">Marcó la actividad como completada.</p>}
         {grade && (
           <div className="space-y-2">

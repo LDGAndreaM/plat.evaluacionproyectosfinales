@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, FileUp, Link2, Loader2, Lock, MessageSquareText, Paperclip, RotateCcw, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, FileUp, GraduationCap, Link2, Loader2, Lock, MessageSquareText, Paperclip, RotateCcw, Send, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/form";
 import { ResourceList, SubmissionFiles } from "@/components/aula/activity-bits";
+import { ClassroomAttachments } from "@/components/aula/classroom";
 import { SubmissionComments } from "@/components/aula/submission-comments";
 import { WorksheetPlayer } from "@/components/worksheet/player";
 import { SharedTool } from "@/app/h/[code]/shared-tool";
@@ -59,7 +60,8 @@ export function StudentActivity({
   else if (late && !a.allow_late) blocked = "La fecha límite ya pasó y no se aceptan entregas tardías.";
   else if (left === 0) blocked = latest?.status === "graded" ? null : "Ya usaste todos tus intentos.";
   else if (!canSubmitTeam) blocked = "Necesitas estar en un equipo para entregar.";
-  const canSubmit = !blocked && left !== 0;
+  const inClassroom = a.submit_in === "classroom";
+  const canSubmit = !inClassroom && !blocked && left !== 0;
   const graded = latest?.status === "graded";
 
   return (
@@ -137,6 +139,24 @@ export function StudentActivity({
         </Card>
       )}
 
+      {inClassroom && (
+        <Card className="flex flex-wrap items-center gap-4 rounded-2xl border-emerald-200 bg-emerald-50 p-5">
+          <GraduationCap className="size-10 shrink-0 text-emerald-600" />
+          <div className="min-w-0 flex-1">
+            <div className="font-bold text-emerald-950">Esta tarea se entrega en Google Classroom</div>
+            <p className="text-sm text-emerald-900">Sube tu trabajo allá. Tu calificación aparecerá aquí cuando tu docente la revise.</p>
+          </div>
+          <a
+            href={a.classroom_url || "https://classroom.google.com/"}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700"
+          >
+            Abrir en Classroom <ExternalLink className="size-4" />
+          </a>
+        </Card>
+      )}
+
       {canSubmit ? (
         <Card className="rounded-2xl">
           <CardHeader
@@ -161,7 +181,7 @@ export function StudentActivity({
           </div>
         </Card>
       ) : (
-        blocked && (
+        blocked && !inClassroom && (
           <p className="flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
             <Lock className="size-4" /> {blocked}
           </p>
@@ -175,7 +195,7 @@ export function StudentActivity({
             {submissions.map((s) => (
               <li key={s.id} className="space-y-2 px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-semibold text-slate-900">Intento {s.attempt}</span>
+                  <span className="font-semibold text-slate-900">{s.source === "classroom" ? "Entrega en Classroom" : `Intento ${s.attempt}`}</span>
                   <span className="text-slate-500">
                     {formatDate(s.submitted_at)} · {timeLabel(s.submitted_at)}
                   </span>
@@ -199,6 +219,7 @@ export function StudentActivity({
                   </a>
                 )}
                 <SubmissionFiles files={s.files ?? []} getUrl={fileUrl} />
+                {s.source === "classroom" && <ClassroomAttachments items={s.classroom_attachments ?? []} />}
                 <SubmissionComments submissionId={s.id} classId={s.class_id} />
               </li>
             ))}

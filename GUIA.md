@@ -246,11 +246,32 @@ En la tabla capturas los rubros manuales (escribe y presiona Enter) y ves por es
 - **Docentes:** nueva entrega, nuevo justificante (o actualizado) y estudiante que se unió a un grupo.
 - *Ver todas* abre la lista completa, donde puedes marcar todo como leído o borrar las leídas. (Por ahora no se envían correos.)
 
-### Compartir en Google Classroom
+### Google Classroom: entregan allá, calificas aquí
 
-- En cada actividad publicada aparece **Compartir en Classroom**. Google abre su ventana: eliges la clase de Classroom y se crea una **tarea** con el título, las instrucciones, la fecha y el enlace a la actividad en EvalúaQR. Revisa la fecha y los puntos en Classroom antes de **Asignar** (Classroom no los toma del enlace).
-- En **Estudiantes**, junto al enlace del grupo, **Publicar invitación en Classroom** crea un aviso con el enlace para unirse.
-- Los estudiantes entregan y ven su calificación en EvalúaQR. Classroom no se actualiza solo: si editas la actividad aquí, cámbiala también allá.
+Los estudiantes ven las tareas y suben sus trabajos en Classroom. EvalúaQR trae las tareas y las entregas (solo los enlaces; los archivos siguen en Drive) para que califiques con tus rúbricas y todo quede en tu concentrado junto con la asistencia y los justificantes.
+
+**Configurar una sola vez (Google Cloud, con la cuenta del proyecto de Firebase):**
+
+1. https://console.cloud.google.com → arriba a la izquierda elige el proyecto **EvaluaQR**.
+2. **APIs y servicios → Biblioteca** → busca **Google Classroom API** → **Habilitar**.
+3. **APIs y servicios → Pantalla de consentimiento de OAuth** (o *Google Auth Platform*):
+   - Tipo de usuario **Externo**, estado **Prueba**.
+   - En **Usuarios de prueba** → **Agregar usuarios** → escribe tu correo @potros (y el de cualquier otro docente que lo vaya a usar). Así no hace falta que Google revise la app.
+4. **APIs y servicios → Credenciales** → abre **Web client (auto created by Google Service)**:
+   - En **Orígenes autorizados de JavaScript** agrega `https://evaluaqr.vercel.app` → **Guardar**.
+   - Copia el **ID de cliente**.
+5. En Vercel → *Settings → Environments*: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = ese ID → **Redeploy**. (El acceso de Google sigue siendo con Firebase.)
+
+**Usarlo:**
+
+1. En el grupo → **Actividades y tareas** → **Traer tareas de Classroom**. Elige tu cuenta @potros y acepta los permisos (solo lectura). La primera vez eliges qué clase de Classroom corresponde al grupo.
+2. Marca las tareas y presiona **Traer**. Se copian título, instrucciones, fecha y puntos (si la tarea no tiene puntos, se usan 10). Volver a traerlas actualiza esos datos.
+3. Abre la tarea → **Traer entregas de Classroom**. Aparecen las entregas con los enlaces a Drive; califica como siempre (puntos o rúbrica). Puedes volver a traerlas las veces que quieras; las calificaciones no se pierden.
+4. Los alumnos se emparejan por correo (institucional o personal de tu lista). Si alguien entregó con otro correo, EvalúaQR te dice su nombre para que lo corrijas en Estudiantes.
+
+Notas: la calificación **no** se copia de regreso a Classroom (Google solo lo permite en tareas creadas por la propia app); los alumnos la ven en EvalúaQR. Si al conectar aparece “acceso bloqueado” o un error de permisos con tu cuenta @potros, el administrador de Google de ITSON tiene bloqueadas las apps externas y hay que pedirle que permita EvalúaQR.
+
+**Compartir desde EvalúaQR:** en actividades creadas aquí aparece **Compartir en Classroom** (crea la tarea en Classroom con el enlace), y en Estudiantes **Publicar invitación en Classroom**.
 
 **Calendario** (menú *Calendario académico* / *Calendario*): vista por mes con entregas, publicaciones programadas (solo docente), días de clase según el horario del grupo, pases de lista y eventos de evaluación. Toca los filtros de colores para ocultar o mostrar cada tipo. Con **Agregar a mi calendario (.ics)** descargas las entregas y eventos de los próximos 6 meses para Google Calendar, Outlook o el calendario del celular (con aviso un día antes).
 

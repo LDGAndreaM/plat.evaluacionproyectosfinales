@@ -28,6 +28,13 @@ export interface SubmissionFile {
   type?: string;
 }
 
+/** Archivo o enlace que el estudiante entregó en Google Classroom (vive en Drive). */
+export interface ClassroomAttachment {
+  title: string;
+  url: string;
+  type: string;
+}
+
 export interface Activity {
   id: string;
   class_id: string;
@@ -51,6 +58,10 @@ export interface Activity {
   created_at: string;
   updated_at: string;
   grade_category?: string | null;
+  /** "classroom": se entrega en Google Classroom; aquí solo se califica. */
+  submit_in?: "evaluaqr" | "classroom";
+  classroom_coursework_id?: string | null;
+  classroom_url?: string | null;
 }
 
 export interface Submission {
@@ -63,6 +74,8 @@ export interface Submission {
   body: string | null;
   link: string | null;
   files: SubmissionFile[];
+  source?: "evaluaqr" | "classroom";
+  classroom_attachments?: ClassroomAttachment[];
   answers: Record<string, unknown> | null;
   submitted_at: string;
   is_late: boolean;
